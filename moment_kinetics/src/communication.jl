@@ -752,6 +752,23 @@ end
              for name ∈ fieldnames(typeof(A)))...)
     end
 
+    # Explicit overload for reshape() so the result is a DebugMPISharedArray.
+    # Apparently this has to be Int64, not "T where T <: Integer" to avoid a MethodError
+    # where Julia cannot choose between this method and
+    # `reshape(A::AbstractArray, dims::Int64...)`.
+    import Base: reshape
+    function reshape(A::DebugMPISharedArray, sizes::Int64...)
+        return DebugMPISharedArray(
+            (isa(getfield(A, name), AbstractArray) ?
+             reshape(getfield(A, name), sizes...) :
+             name === :dim_names ?
+             Tuple(Symbol(:dim, i) for i ∈ 1:length(sizes)) :
+             name === :dim_ranges ?
+             Tuple(1:n for n ∈ sizes) :
+             getfield(A, name)
+             for name ∈ fieldnames(typeof(A)))...)
+    end
+
     # Explicit overload for vec() so the result is a DebugMPISharedArray
     import Base: vec
     function vec(A::DebugMPISharedArray)
@@ -768,8 +785,8 @@ end
 
     # Explicit overload to avoid array when using DebugMPISharedArray Y, B and
     # SparseArray A
-    import LinearAlgebra: ldiv!, Factorization, lu, lu!
-    function ldiv!(Y::DebugMPISharedArray, A::Factorization, B::DebugMPISharedArray)
+    import LinearAlgebra: ldiv!, LU, lu, lu!
+    function ldiv!(Y::DebugMPISharedArray, A::LU, B::DebugMPISharedArray)
         @debug_track_initialized begin
             Y.is_initialized .= 1
         end
@@ -866,6 +883,57 @@ end
     import Base: strides
     function strides(A::DebugMPISharedArray)
         return strides(A.data)
+    end
+
+    function LinearAlgebra.BLAS.trsm!(side::AbstractChar, ul::AbstractChar,
+                                      tA::AbstractChar, dA::AbstractChar, alpha::Float64,
+                                      A::DebugMPISharedArray{Float64,2},
+                                      B::DebugMPISharedArray{Float64,2})
+        A.is_read .= true
+        A.accessed[] = true
+        B.is_read .= true
+        B.is_written .= true
+        B.accessed[] = true
+        return LinearAlgebra.BLAS.trsm!(side, ul, tA, dA, alpha, A.data, B.data)
+    end
+
+    function LinearAlgebra.BLAS.trsv!(uplo::AbstractChar, trans::AbstractChar,
+                                      diag::AbstractChar, A::AbstractMatrix{Float64},
+                                      B::DebugMPISharedArray{Float64})
+        B.is_read .= true
+        B.is_written .= true
+        B.accessed[] = true
+        return LinearAlgebra.BLAS.trsv!(uplo, trans, diag, A, B.data)
+    end
+
+    function LinearAlgebra.LAPACK.getrf!(A::DebugMPISharedArray{Float64,2},
+                                         ipiv::DebugMPISharedArray{Int64,1};
+                                         check::Bool=false)
+        A.is_read .= true
+        A.is_written .= true
+        A.accessed[] = true
+        ipiv.is_read .= true
+        ipiv.is_written .= true
+        ipiv.is_initialized .= true
+        ipiv.accessed[] = true
+        return LinearAlgebra.LAPACK.getrf!(A.data, ipiv.data; check)
+    end
+
+    import SparseArrays: FixedSparseCSC
+    function FixedSparseCSC(m::Integer, n::Integer,
+                                    colptr::Union{Vector,DebugMPISharedArray},
+                                    rowval::Union{Vector,DebugMPISharedArray},
+                                    nzval::DebugMPISharedArray)
+        return FixedSparseCSC(m, n, colptr, rowval, nzval.data)
+    end
+    function FixedSparseCSC(m::Integer, n::Integer,
+                                    colptr::Union{Vector,DebugMPISharedArray},
+                                    rowval::DebugMPISharedArray, nzval::Vector)
+        return FixedSparseCSC(m, n, colptr, rowval.data, nzval)
+    end
+    function FixedSparseCSC(m::Integer, n::Integer, colptr::DebugMPISharedArray,
+                                    rowval::Vector, nzval::Vector)
+        return FixedSparseCSC(m, n, colptr.data, rowval, nzval)
     end
 
     # Keep a global Vector of references to all created DebugMPISharedArray
