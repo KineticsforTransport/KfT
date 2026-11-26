@@ -23,13 +23,21 @@ using ..file_io: write_data_to_ascii, write_all_moments_data_to_binary,
 using ..initial_conditions: initialize_electrons!
 using ..looping
 using ..moment_kinetics_structs: scratch_pdf, scratch_electron_pdf
-using ..velocity_moments: update_moments!, update_moments_neutral!, update_derived_moments!, update_derived_moments_neutral!
+using ..velocity_moments: update_moments!, update_moments_neutral!,
+                          update_derived_moments!, update_derived_moments_neutral!,
+                          update_vth!, update_neutral_vth!
 using ..velocity_moments: update_derived_ion_moment_time_derivatives!, update_upar!
 using ..velocity_moments: update_neutral_qz!
 using ..velocity_moments: update_neutral_uzeta!, update_neutral_ur!, update_neutral_uz!
 using ..velocity_moments: update_neutral_pzeta!, update_neutral_pr!, update_derived_neutral_moment_time_derivatives!
 using ..velocity_moments: calculate_ion_moment_derivatives!, calculate_neutral_moment_derivatives!
-using ..velocity_moments: calculate_electron_moment_derivatives!, update_derived_electron_moment_time_derivatives!
+using ..velocity_moments: calculate_electron_moment_derivatives!,
+                          update_derived_electron_moment_time_derivatives!,
+                          calculate_electron_density_not_anyzv!,
+                          calculate_electron_n_upar_from_zero_parallel_current_not_anyzv!,
+                          update_electron_upar_not_anyzv!,
+                          update_electron_vth_temp_not_anyzv!,
+                          calculate_electron_moments_not_anyzv!
 using ..velocity_grid_transforms: vzvrvzeta_to_vpavperp!, vpavperp_to_vzvrvzeta!
 using ..boundary_conditions
 using ..boundary_conditions: get_ion_z_boundary_cutoff_indices, enforce_vperp_boundary_condition!
@@ -103,7 +111,6 @@ using ..utils: to_minutes, get_minimum_CFL_r, get_minimum_CFL_z, get_minimum_CFL
                get_minimum_CFL_neutral_vz
 using ..electron_fluid_equations: calculate_electron_moments!
 using ..electron_fluid_equations: calculate_electron_density!
-using ..electron_fluid_equations: calculate_electron_n_upar_from_zero_parallel_current!
 using ..electron_fluid_equations: calculate_electron_qpar!, electron_fluid_qpar_boundary_condition!
 using ..electron_fluid_equations: calculate_electron_parallel_friction_force!
 using ..electron_fluid_equations: electron_energy_equation!, update_electron_vth_temperature!,
@@ -1341,6 +1348,9 @@ function _setup_time_advance_internal!(pdf, fields, vz, vr, vzeta, vpa, vperp, z
         if n_neutral_species > 0
             # Note, so far vr and vzeta do not need advect objects, so pass `nothing` for
             # those as a placeholder
+            enforce_neutral_z_boundary_condition_moments!(
+                moments.neutral.n_uz, moments.neutral.dens, moments.ion.dens,
+                moments.ion.n_upar, moments, fields, composition, geometry, z)
             enforce_neutral_boundary_conditions!(
                 pdf.neutral.norm, pdf.ion.norm, moments.neutral.dens,
                 moments.neutral.n_uz, moments.neutral.p, boundaries, moments,
@@ -1373,8 +1383,8 @@ function _setup_time_advance_internal!(pdf, fields, vz, vr, vzeta, vpa, vperp, z
         # in case the corresponding ion quantities have been changed by applying
         # constraints to the ion pdf
         calculate_electron_density!(moments.electron.dens, moments.ion.dens)
-        calculate_electron_n_upar_from_zero_parallel_current!(moments.electron.n_upar,
-                                                              moments.ion.n_upar, r, z)
+        calculate_electron_n_upar_from_zero_parallel_current_not_anyzv!(
+            moments.electron.n_upar, moments.ion.n_upar)
         @begin_serial_region()
         # compute the updated electron temperature
         # NB: not currently necessary, as initial vth is not directly dependent on ion quantities
@@ -2732,194 +2742,202 @@ moments and moment derivatives
 
     success = ""
 
-    if composition.ion_physics ∈ (drift_kinetic_ions, gyrokinetic_ions)
-        if pdf_bc_constraints
-            # Ensure there are no negative values in the pdf before applying boundary
-            # conditions, so that negative deviations do not mess up the
-            # integral-constraint corrections in the sheath boundary conditions.
-            force_minimum_pdf_value!(this_scratch.pdf,
-                                     num_diss_params.ion.force_minimum_pdf_value)
+    # upar/uz and vth may be needed to transform between wpa/wperp and vpa/vperp, etc., so
+    # calculate these first. Also have to set electron moments that are calculated from
+    # ion moments in terms of updated ion moments.
+    if moments.evolve_density
+        calculate_electron_density_not_anyzv!(this_scratch.electron_density,
+                                              this_scratch.density)
+    end
+    if moments.evolve_n_upar
+        update_upar!(moments.ion.upar, this_scratch.density, this_scratch.n_upar)
+        calculate_electron_n_upar_from_zero_parallel_current_not_anyzv!(
+            this_scratch.electron_n_upar, this_scratch.n_upar)
+        update_electron_upar_not_anyzv!(moments.electron.upar,
+                                        this_scratch.electron_density,
+                                        this_scratch.electron_n_upar)
+        if composition.n_neutral_species > 0
+            update_neutral_uz!(moments.neutral.uz, this_scratch.density_neutral,
+                               this_scratch.n_uz_neutral)
         end
-
-        # If using an ion model with no velocity space grid, diagnostic moments are never
-        # needed.
-        diagnostic_moments = diagnostic_moments && composition.ion_physics ∈ (drift_kinetic_ions, gyrokinetic_ions)
-
-        # Need to be careful with order of application of boundary conditions and
-        # calculation of phi/Er, because in 2D case vEz (which depends on Er, which
-        # depends on phi) is needed for the sheath-entrance boundary condition on the
-        # distribution function.
-        if moments.evolve_density && moments.evolve_n_upar
-            calculate_electron_moments!(this_scratch, pdf, moments, composition,
-                                        collisions, r, z, vperp, vpa)
-            calculate_electron_moment_derivatives!(moments, this_scratch, scratch_dummy,
-                                                   z, z_spectral,
-                                                   num_diss_params.electron.moment_dissipation_coefficient,
-                                                   composition.electron_physics)
-            # update the electron parallel friction force
-            calculate_electron_parallel_friction_force!(
-                moments.electron.parallel_friction, this_scratch.electron_density,
-                moments.electron.upar, moments.ion.upar, moments.electron.dT_dz,
-                composition.me_over_mi, collisions.electron_fluid.nu_ei,
-                composition.electron_physics)
-
-            # update the electrostatic potential phi, electric fields, and ExB velocity
-            # components.
-            update_phi!(fields, this_scratch, vperp, z, r, composition, collisions,
-                        moments, geometry, z_spectral, r_spectral, scratch_dummy, gyroavs,
-                        boundaries)
-
-            enforce_boundary_conditions_moments!(this_scratch.density,
-                                                 this_scratch.n_upar, this_scratch.p,
-                                                 fields, boundaries, moments, z, r,
-                                                 z_advect, r_advect, composition,
-                                                 geometry, advance.r_diffusion)
-
-            # upar is needed when applying the sheath entrance boundary condition to the
-            # shape function. Doesn't make sense to calculate twice, so calculate once
-            # here.
-            update_upar!(moments.ion.upar, this_scratch.density, this_scratch.n_upar)
-
-            if pdf_bc_constraints
-                enforce_boundary_conditions_f!(this_scratch, moments, fields, boundaries,
-                                               vpa, vperp, z, r, vpa_spectral,
-                                               vperp_spectral, vpa_advect, vperp_advect,
-                                               z_advect, r_advect, composition, geometry,
-                                               scratch_dummy, advance.r_diffusion,
-                                               advance.vpa_diffusion,
-                                               advance.vperp_diffusion)
-
-                hard_force_moment_constraints!(this_scratch.pdf, moments, vpa, vperp)
-            end
-
-            # update remaining velocity moments that are calculable from the evolved pdf
-            # Note these may be needed for the boundary condition on the neutrals, so must
-            # be calculated before that is applied. Also may be needed to calculate
-            # advection speeds for for CFL stability limit calculations in
-            # adaptive_timestep_update!().
-            update_derived_moments!(this_scratch, moments, vpa, vperp, z, r, composition,
-                                    r_spectral, geometry, gyroavs, scratch_dummy,
-                                    z_advect, collisions, diagnostic_moments)
-        else
-            # We fudge this boundary condition a bit for the 'standard drift kinetic'
-            # case. The sheath entrance boundary condition on f_i depends on phi through
-            # vEz, but phi depends on the ion density (e.g. through electron Boltzmann
-            # response, or probably in some more complicated way if solving electron
-            # parallel momentum equation with kinetic electrons). Rather than trying to do
-            # some iteration to make phi and f_i fully self-consistent at the
-            # sheath-entrance point, we apply the boundary condition to f_i using the
-            # 'old' phi and Er, so that after the boundary condition is applied we can
-            # calculate a density/phi/Er that are all consistent with f_i (which is not
-            # then modified before starting the new RK-stage/timestep).
-            # We also use this case when evolve_density=true but evolve_n_upar=false.
-            # Technically it would be more correct to have yet another separate case as we
-            # could use the updated density to update phi and Er before applying the
-            # sheath entrance boundary condition to f_i, but this mode is not commonly
-            # used, and it would be a faff to handle updating n_upar in an appropriate
-            # place. So for simplicity, just do the same as for the standard-drift-kinetic
-            # case.
-            if pdf_bc_constraints
-                enforce_boundary_conditions_f!(this_scratch, moments, fields, boundaries,
-                                               vpa, vperp, z, r, vpa_spectral,
-                                               vperp_spectral, vpa_advect, vperp_advect,
-                                               z_advect, r_advect, composition, geometry,
-                                               scratch_dummy, advance.r_diffusion,
-                                               advance.vpa_diffusion,
-                                               advance.vperp_diffusion)
-
-                hard_force_moment_constraints!(this_scratch.pdf, moments, vpa, vperp)
-            end
-
-            # update remaining velocity moments that are calculable from the evolved pdf
-            # Note these may be needed for the boundary condition on the neutrals, so must
-            # be calculated before that is applied. Also may be needed to calculate
-            # advection speeds for for CFL stability limit calculations in
-            # adaptive_timestep_update!().
-            update_derived_moments!(this_scratch, moments, vpa, vperp, z, r, composition,
-                                    r_spectral, geometry, gyroavs, scratch_dummy,
-                                    z_advect, collisions, diagnostic_moments)
-
-            calculate_electron_moments!(this_scratch, pdf, moments, composition,
-                                        collisions, r, z, vperp, vpa)
-            calculate_electron_moment_derivatives!(moments, this_scratch, scratch_dummy,
-                                                   z, z_spectral,
-                                                   num_diss_params.electron.moment_dissipation_coefficient,
-                                                   composition.electron_physics)
-            # update the electron parallel friction force
-            calculate_electron_parallel_friction_force!(
-                moments.electron.parallel_friction, this_scratch.electron_density,
-                moments.electron.upar, moments.ion.upar, moments.electron.dT_dz,
-                composition.me_over_mi, collisions.electron_fluid.nu_ei,
-                composition.electron_physics)
-
-            # update the electrostatic potential phi, electric fields, and ExB velocity
-            # components.
-            update_phi!(fields, this_scratch, vperp, z, r, composition, collisions,
-                        moments, geometry, z_spectral, r_spectral, scratch_dummy, gyroavs,
-                        boundaries)
-        end
-
-        enforce_boundary_conditions_moments!(this_scratch, moments, fields, boundaries,
-                                             z, r, z_advect, r_advect, composition,
-                                             geometry, advance.r_diffusion)
-
-
-        if (composition.electron_physics === kinetic_electrons
-                && length(this_scratch.pdf_electron) > 0)
-
-            @begin_r_anyzv_region()
-            @loop_r ir begin
-                @views apply_electron_bc_and_constraints_no_r!(
-                           this_scratch.pdf_electron[:,:,:,ir], fields.phi[:,ir], moments,
-                           r, z, vperp, vpa, vperp_spectral, vpa_spectral,
-                           electron_vpa_advect, num_diss_params, composition, ir,
-                           nl_solver_params.electron_advance, scratch_dummy)
-            end
+    end
+    if moments.evolve_p
+        update_vth!(moments.ion.vth, moments.ion.temp, this_scratch.p,
+                    this_scratch.density, z, r, composition)
+        update_electron_vth_temp_not_anyzv!(moments.electron.vth, moments.electron.temp,
+                                            this_scratch.electron_density,
+                                            this_scratch.electron_p,
+                                            composition.me_over_mi)
+        if composition.n_neutral_species > 0
+            update_neutral_vth!(moments.neutral.vth, this_scratch.p_neutral,
+                                this_scratch.density_neutral, z, r, composition)
         end
     end
 
-    if composition.ion_physics == coll_krook_ions
-        enforce_boundary_conditions_moments!(this_scratch.density,
-                                             this_scratch.n_upar, this_scratch.p,
-                                             fields, boundaries, moments, z, r,
-                                             z_advect, r_advect, composition,
-                                             geometry, advance.r_diffusion)
-        update_upar!(moments.ion.upar, this_scratch.density, this_scratch.n_upar)
+    enforce_boundary_conditions_moments!(this_scratch.density, this_scratch.n_upar,
+                                         this_scratch.p, fields, boundaries, moments, z,
+                                         r, z_advect, r_advect, composition, geometry,
+                                         advance.r_diffusion)
+    if composition.n_neutral_species > 0
+        enforce_neutral_z_boundary_condition_moments!(this_scratch, moments, fields,
+                                                      composition, geometry, z)
+    end
 
-        # coll_krook heat flux is calculated from moments in this function via update_ion_qpar
-        update_derived_moments!(this_scratch, moments, vpa, vperp, z, r, composition,
-                                r_spectral, geometry, gyroavs, scratch_dummy,
-                                z_advect, collisions, false)
+    if (composition.electron_physics === kinetic_electrons
+            && length(this_scratch.pdf_electron) > 0)
 
-        calculate_ion_moment_derivatives!(moments, fields, geometry, collisions,
-                                          composition, this_scratch, scratch_dummy, r, z,
-                                          vperp, r_spectral, z_spectral,
-                                          num_diss_params.ion.moment_dissipation_coefficient)
-        calculate_electron_moments!(this_scratch, pdf, moments, composition,
-                                    collisions, r, z, vperp, vpa)
-        calculate_electron_moment_derivatives!(moments, this_scratch, scratch_dummy,
-                                            z, z_spectral,
-                                            num_diss_params.electron.moment_dissipation_coefficient,
-                                            composition.electron_physics)
+        @begin_r_anyzv_region()
+        @loop_r ir begin
+            @views apply_electron_bc_and_constraints_no_r!(
+                       this_scratch.pdf_electron[:,:,:,ir], fields.phi[:,ir], moments, r,
+                       z, vperp, vpa, vperp_spectral, vpa_spectral, electron_vpa_advect,
+                       num_diss_params, composition, ir,
+                       nl_solver_params.electron_advance, scratch_dummy)
+        end
+        halo_swap!(r, z, this_scratch.pdf_electron)
+    end
+
+    # Need to be careful with order of application of boundary conditions and calculation
+    # of phi/Er, because in 2D case vEz (which depends on Er, which depends on phi) is
+    # needed for the sheath-entrance boundary condition on the distribution function.
+    if moments.evolve_density && moments.evolve_n_upar
+        calculate_electron_moments_not_anyzv!(this_scratch, pdf, moments, composition,
+                                              collisions, r, z, vperp, vpa)
+        calculate_electron_moment_derivatives!(moments, this_scratch, scratch_dummy, z,
+                                               z_spectral,
+                                               num_diss_params.electron.moment_dissipation_coefficient,
+                                               composition.electron_physics)
         # update the electron parallel friction force
         calculate_electron_parallel_friction_force!(
             moments.electron.parallel_friction, this_scratch.electron_density,
             moments.electron.upar, moments.ion.upar, moments.electron.dT_dz,
             composition.me_over_mi, collisions.electron_fluid.nu_ei,
             composition.electron_physics)
-        # This should only ever be Boltzmann for coll_krook_ions
-        update_phi!(fields, this_scratch, vperp, z, r, composition, collisions,
-                    moments, geometry, z_spectral, r_spectral, scratch_dummy, gyroavs,
-                    boundaries)
-    else
-        calculate_ion_moment_derivatives!(moments, fields, geometry, collisions,
-                                          composition, this_scratch, scratch_dummy, r, z,
-                                          vperp, r_spectral, z_spectral,
-                                          num_diss_params.ion.moment_dissipation_coefficient)
+
+        # update the electrostatic potential phi, electric fields, and ExB velocity
+        # components.
+        update_phi!(fields, this_scratch, vperp, z, r, composition, collisions, moments,
+                    geometry, z_spectral, r_spectral, scratch_dummy, gyroavs, boundaries)
+    end
+
+    if composition.ion_physics ∈ (drift_kinetic_ions, gyrokinetic_ions) && pdf_bc_constraints
+        # Ensure there are no negative values in the pdf before applying boundary
+        # conditions, so that negative deviations do not mess up the integral-constraint
+        # corrections in the sheath boundary conditions.
+        force_minimum_pdf_value!(this_scratch.pdf,
+                                 num_diss_params.ion.force_minimum_pdf_value)
+
+        # We fudge this boundary condition a bit for the 'standard drift kinetic' case.
+        # The sheath entrance boundary condition on f_i depends on phi through vEz, but
+        # phi depends on the ion density (e.g. through electron Boltzmann response, or
+        # probably in some more complicated way if solving electron parallel momentum
+        # equation with kinetic electrons). Rather than trying to do some iteration to
+        # make phi and f_i fully self-consistent at the sheath-entrance point, we apply
+        # the boundary condition to f_i using the 'old' phi and Er, so that after the
+        # boundary condition is applied we can calculate a density/phi/Er that are all
+        # consistent with f_i (which is not then modified before starting the new
+        # RK-stage/timestep).
+        # We do the same when evolve_density=true but evolve_n_upar=false.  Technically it
+        # would be more correct to have yet another separate case as we could use the
+        # updated density to update phi and Er before applying the sheath entrance
+        # boundary condition to f_i, but this mode is not commonly used, and it would be a
+        # faff to handle updating n_upar in an appropriate place. So for simplicity, just
+        # do the same as for the standard-drift-kinetic case.
+        enforce_boundary_conditions_f!(this_scratch, moments, fields, boundaries, vpa,
+                                       vperp, z, r, vpa_spectral, vperp_spectral,
+                                       vpa_advect, vperp_advect, z_advect, r_advect,
+                                       composition, geometry, scratch_dummy,
+                                       advance.r_diffusion, advance.vpa_diffusion,
+                                       advance.vperp_diffusion)
+
+        hard_force_moment_constraints!(this_scratch.pdf, moments, vpa, vperp)
+    end
+
+    # update remaining velocity moments that are calculable from the evolved pdf Note
+    # these may be needed for the boundary condition on the neutrals, so must be
+    # calculated before that is applied. Also may be needed to calculate advection speeds
+    # for for CFL stability limit calculations in adaptive_timestep_update!().
+    update_derived_moments!(this_scratch, moments, vpa, vperp, z, r, composition,
+                            r_spectral, geometry, gyroavs, scratch_dummy, z_advect,
+                            collisions, diagnostic_moments)
+
+    calculate_ion_moment_derivatives!(moments, fields, geometry, collisions, composition,
+                                      this_scratch, scratch_dummy, r, z, vperp,
+                                      r_spectral, z_spectral,
+                                      num_diss_params.ion.moment_dissipation_coefficient)
+
+    if !(moments.evolve_density && moments.evolve_n_upar)
+        # Ion n_upar and (possibly) n are only now calculated, so can now update electron
+        # moments and phi for evolve_n_upar=false case.
+        calculate_electron_density_not_anyzv!(this_scratch.electron_density,
+                                              this_scratch.density)
+        calculate_electron_n_upar_from_zero_parallel_current_not_anyzv!(
+            this_scratch.electron_n_upar, this_scratch.n_upar)
+        update_electron_upar_not_anyzv!(moments.electron.upar,
+                                        this_scratch.electron_density,
+                                        this_scratch.electron_n_upar)
+        update_electron_vth_temp_not_anyzv!(moments.electron.vth, moments.electron.temp,
+                                            this_scratch.electron_density,
+                                            this_scratch.electron_p,
+                                            composition.me_over_mi)
+        calculate_electron_moments_not_anyzv!(this_scratch, pdf, moments, composition,
+                                              collisions, r, z, vperp, vpa)
+        calculate_electron_moment_derivatives!(moments, this_scratch, scratch_dummy, z,
+                                               z_spectral,
+                                               num_diss_params.electron.moment_dissipation_coefficient,
+                                               composition.electron_physics)
+        # update the electron parallel friction force
+        calculate_electron_parallel_friction_force!(
+            moments.electron.parallel_friction, this_scratch.electron_density,
+            moments.electron.upar, moments.ion.upar, moments.electron.dT_dz,
+            composition.me_over_mi, collisions.electron_fluid.nu_ei,
+            composition.electron_physics)
+
+        # update the electrostatic potential phi, electric fields, and ExB velocity
+        # components.
+        update_phi!(fields, this_scratch, vperp, z, r, composition, collisions, moments,
+                    geometry, z_spectral, r_spectral, scratch_dummy, gyroavs, boundaries)
+    end
+
+    if composition.n_neutral_species > 0
+        if pdf_bc_constraints
+            @begin_sn_r_z_region()
+            # Ensure there are no negative values in the pdf before applying boundary
+            # conditions, so that negative deviations do not mess up the integral-constraint
+            # corrections in the sheath boundary conditions.
+            force_minimum_pdf_value_neutral!(this_scratch.pdf_neutral,
+                                             num_diss_params.neutral.force_minimum_pdf_value)
+
+            # Enforce boundary conditions in z and vpa on the distribution function.
+            # Must be done after Runge Kutta update so that the boundary condition applied to
+            # the updated pdf is consistent with the updated moments - otherwise different
+            # n_upar between 'pdf', 'scratch[istage]' and 'scratch[istage+1]' might mean a point
+            # that should be set to zero at the sheath boundary according to the final n_upar
+            # has a non-zero contribution from one or more of the terms.  NB: probably need to
+            # do the same for the evolved moments.
+            # Note, so far vr and vzeta do not need advect objects, so pass `nothing` for
+            # those as a placeholder.
+            enforce_neutral_boundary_conditions!(this_scratch.pdf_neutral,
+                this_scratch.pdf, this_scratch.density_neutral, this_scratch.n_uz_neutral,
+                this_scratch.p_neutral, boundaries, moments, this_scratch.density,
+                fields.Er, vzeta_spectral, vr_spectral, vz_spectral, neutral_r_advect,
+                neutral_z_advect, nothing, nothing, neutral_vz_advect, r, z, vzeta, vr,
+                vz, composition, geometry, scratch_dummy, advance.r_diffusion,
+                advance.vz_diffusion)
+
+            hard_force_moment_constraints_neutral!(this_scratch.pdf_neutral, moments, vz)
+        end
+
+        # update remaining velocity moments that are calculable from the evolved pdf
+        update_derived_moments_neutral!(this_scratch, moments, vz, vr, vzeta, z, r,
+                                        composition)
+
+        calculate_neutral_moment_derivatives!(moments, this_scratch, scratch_dummy, z,
+                                              z_spectral,
+                                              num_diss_params.neutral.moment_dissipation_coefficient)
     end
 
     if composition.electron_physics === kinetic_electrons
-
         # Copy ion and electron moments from `scratch` into `moments` to be used in
         # electron kinetic equation update
         @begin_r_z_region()
@@ -2938,62 +2956,6 @@ moments and moment derivatives
             moments.electron.n_upar[iz,ir] = this_scratch.electron_n_upar[iz,ir]
             moments.electron.p[iz,ir] = this_scratch.electron_p[iz,ir]
         end
-    end
-
-    if composition.n_neutral_species > 0
-        if moments.evolve_n_upar
-            # uz is needed when applying the sheath entrance boundary condition to the
-            # shape function. Doesn't make sense to calculate twice, so calculate once
-            # here.
-            update_neutral_uz!(moments.neutral.uz, this_scratch.density_neutral,
-                               this_scratch.n_uz_neutral)
-        end
-
-        if pdf_bc_constraints
-            @begin_sn_r_z_region()
-            # Ensure there are no negative values in the pdf before applying boundary
-            # conditions, so that negative deviations do not mess up the integral-constraint
-            # corrections in the sheath boundary conditions.
-            force_minimum_pdf_value_neutral!(this_scratch.pdf_neutral,
-                                             num_diss_params.neutral.force_minimum_pdf_value)
-
-            # Enforce boundary conditions in z and vpa on the distribution function.
-            # Must be done after Runge Kutta update so that the boundary condition applied to
-            # the updated pdf is consistent with the updated moments - otherwise different
-            # n_upar between 'pdf', 'scratch[istage]' and 'scratch[istage+1]' might mean a point
-            # that should be set to zero at the sheath boundary according to the final n_upar
-            # has a non-zero contribution from one or more of the terms.  NB: probably need to
-            # do the same for the evolved moments Note, so far vr and vzeta do not need advect
-            # objects, so pass `nothing` for those as a placeholder
-            enforce_neutral_boundary_conditions!(this_scratch.pdf_neutral,
-                this_scratch.pdf, this_scratch.density_neutral, this_scratch.n_uz_neutral,
-                this_scratch.p_neutral, boundaries, moments, this_scratch.density,
-                fields.Er, vzeta_spectral, vr_spectral, vz_spectral, neutral_r_advect,
-                neutral_z_advect, nothing, nothing, neutral_vz_advect, r, z, vzeta, vr,
-                vz, composition, geometry, scratch_dummy, advance.r_diffusion,
-                advance.vz_diffusion)
-
-            hard_force_moment_constraints_neutral!(this_scratch.pdf_neutral, moments, vz)
-        end
-
-        # update remaining velocity moments that are calculable from the evolved pdf
-        update_derived_moments_neutral!(this_scratch, moments, vz, vr, vzeta, z, r,
-                                        composition)
-        # update the thermal speed
-        @begin_sn_r_z_region()
-        @loop_sn_r_z isn ir iz begin
-            moments.neutral.vth[iz,ir,isn] = sqrt(2.0*this_scratch.p_neutral[iz,ir,isn]/this_scratch.density_neutral[iz,ir,isn])
-        end
-
-        # update the parallel heat flux
-        update_neutral_qz!(moments.neutral.qz, this_scratch.density_neutral,
-                           moments.neutral.uz, moments.neutral.vth,
-                           this_scratch.pdf_neutral, vz, vr, vzeta, z, r, composition,
-                           moments.evolve_density, moments.evolve_n_upar, moments.evolve_p)
-
-        calculate_neutral_moment_derivatives!(moments, this_scratch, scratch_dummy, z,
-                                              z_spectral,
-                                              num_diss_params.neutral.moment_dissipation_coefficient)
     end
 
     return success
@@ -3687,23 +3649,13 @@ end
         rk_update!(scratch, scratch_implicit, moments, t_params, istage, composition)
         write_debug_IO(scratch[istage+1], istage, "rk_update!")
 
-        # Always apply boundary conditions and constraints here for explicit schemes. For
-        # IMEX schemes, only apply boundary conditions and constraints at the final RK
-        # stage - for other stages they are imposed after the implicit part of the step.
-        # If `implicit_coefficient_is_zero` is true for the next stage, then this step is
-        # explicit, so we need the bcs and constraints.
-        apply_bc_constraints = (t_params.rk_coefs_implicit === nothing
-                                || !t_params.implicit_ion_advance
-                                || (istage == n_rk_stages && t_params.implicit_coefficient_is_zero[1])
-                                || t_params.implicit_coefficient_is_zero[istage+1])
         diagnostic_moments = diagnostic_checks && istage == n_rk_stages
         bcs_constraints_success = apply_all_bcs_constraints_update_moments!(
             scratch[istage+1], pdf, moments, fields, boundaries, vz, vr, vzeta, vpa,
             vperp, z, r, spectral_objects, advect_objects, composition, collisions,
             geometry, gyroavs, external_source_settings, num_diss_params, t_params,
             nl_solver_params, advance, scratch_dummy, diagnostic_moments,
-            max_electron_pdf_iterations, max_electron_sim_time;
-            pdf_bc_constraints=apply_bc_constraints)
+            max_electron_pdf_iterations, max_electron_sim_time)
         write_debug_IO(scratch[istage+1], istage,
                        "apply_all_bcs_constraints_update_moments!")
         if bcs_constraints_success != ""

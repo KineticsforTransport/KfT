@@ -416,6 +416,10 @@ function runtests()
                        vzeta=OptionsDict("ngrid" => 17, "nelement" => 4, "L" => vpa_L),
                        vr=OptionsDict("ngrid" => 17, "nelement" => 4, "L" => vpa_L),
                        vz=OptionsDict("ngrid" => 17, "nelement" => 8),
+                       # Ionization and charge exchange not currently supported for
+                       # moment-kinetic 3V runs, so disable.
+                       reactions=OptionsDict("ionization_frequency" => 0.0,
+                                             "charge_exchange_frequency" => 0.0),
                       )
 
         if io_has_parallel(Val(hdf5))
@@ -437,6 +441,10 @@ function runtests()
                            vzeta=OptionsDict("ngrid" => 17, "nelement" => 4, "L" => vpa_L),
                            vr=OptionsDict("ngrid" => 17, "nelement" => 4, "L" => vpa_L),
                            vz=OptionsDict("ngrid" => 17, "nelement" => 8),
+                           # Ionization and charge exchange not currently supported for
+                           # moment-kinetic 3V runs, so disable.
+                           reactions=OptionsDict("ionization_frequency" => 0.0,
+                                                 "charge_exchange_frequency" => 0.0),
                           )
 
             global base_input = orig_base_input

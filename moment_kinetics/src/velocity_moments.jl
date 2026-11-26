@@ -44,20 +44,17 @@ using ..communication
 using ..debugging
 using ..derivatives: derivative_z!, derivative_z_anyzv!, second_derivative_z!
 using ..derivatives: derivative_r!, second_derivative_r!
+using ..electron_fluid_equations: calculate_electron_ppar_no_r!,
+                                  calculate_electron_qpar_no_r!,
+                                  electron_fluid_qpar_boundary_condition!
 using ..looping
 using ..gauss_legendre: gausslegendre_info
 using ..gyroaverages: gyro_operators, gyroaverage_pdf!
 using ..collision_frequencies: get_collision_frequency_ii
 using ..input_structs
-using ..moment_kinetics_structs: moments_ion_substruct, moments_electron_substruct,
-                                 moments_neutral_substruct, coordinate
+using ..moment_kinetics_structs
 using ..timer_utils
 
-
-#global tmpsum1 = 0.0
-#global tmpsum2 = 0.0
-#global dens_hist = zeros(17,1)
-#global n_hist = 0
 
 """
 """
@@ -1293,6 +1290,103 @@ function update_derived_ion_moment_time_derivatives!(fvec_in, moments)
 
     return nothing
 end
+
+# Update electron_density using the standard shared-memory regions, not anyzv, for use in
+# the main RK update steps, outside of electron implicit solves. This is more efficient as
+# it avoids needing extra `halo_swap!()` calls.
+function calculate_electron_density_not_anyzv!(dens_e, dens_i)
+    @begin_r_z_region()
+    # enforce quasineutrality
+    @loop_r_z ir iz begin
+        dens_e[iz,ir] = 0.0
+        @loop_s is begin
+            dens_e[iz,ir] += dens_i[iz,ir,is]
+        end
+    end
+    return nothing
+end
+
+# Update electron_n_upar using the standard shared-memory regions, not anyzv, for use in
+# the main RK update steps, outside of electron implicit solves. This is more efficient as
+# it avoids needing extra `halo_swap!()` calls.
+function calculate_electron_n_upar_from_zero_parallel_current_not_anyzv!(n_upar_e,
+                                                                         n_upar_i)
+    @begin_r_z_region()
+    @loop_r_z ir iz begin
+        # Set the electron parallel particle flux equal to the sum of the ion parallel
+        # particle fluxes (this should be weighted by the ion charges when charges other
+        # than +1 are allowed), so that the parallel current is zero.
+        n_upar_e[iz,ir] = sum(@view(n_upar_i[iz,ir,:]))
+    end
+    return nothing
+end
+
+# Update electron_upar using the standard shared-memory regions, not anyzv, for use in the
+# main RK update steps, outside of electron implicit solves. This is more efficient as it
+# avoids needing extra `halo_swap!()` calls.
+function update_electron_upar_not_anyzv!(electron_upar, electron_density,
+                                            electron_n_upar)
+    @begin_r_z_region()
+    @loop_r_z ir iz begin
+        electron_upar[iz,ir] = electron_n_upar[iz,ir] / electron_density[iz,ir]
+    end
+    return nothing
+end
+
+# Update electron_vth using the standard shared-memory regions, not anyzv, for use in the
+# main RK update steps, outside of electron implicit solves. This is more efficient as it
+# avoids needing extra `halo_swap!()` calls.
+function update_electron_vth_temp_not_anyzv!(electron_vth, electron_temp,
+                                             electron_density, electron_p, me)
+    @begin_r_z_region()
+    @loop_r_z ir iz begin
+        electron_temp[iz,ir] = electron_p[iz,ir] / electron_density[iz,ir]
+        electron_vth[iz,ir] = sqrt(2.0 * electron_temp[iz,ir] / me)
+    end
+    return nothing
+end
+
+function calculate_electron_moments_not_anyzv!(scratch, pdf, moments, composition,
+                                               collisions, r, z, vperp, vpa)
+    @begin_r_z_region()
+
+    if length(scratch.pdf_electron) > 0
+        pdf_electron = scratch.pdf_electron
+    elseif isa(pdf.electron, electron_pdf_substruct)
+        pdf_electron = pdf.electron.norm
+    else
+        pdf_electron = nothing
+    end
+
+    @loop_r ir begin
+        if pdf_electron === nothing
+            this_pdf = nothing
+        else
+            this_pdf = @view pdf_electron[:,:,:,ir]
+        end
+        @views calculate_electron_ppar_no_r!(moments.electron.ppar[:,ir],
+                                             scratch.electron_density,
+                                             moments.electron.upar[:,ir],
+                                             scratch.electron_p,
+                                             moments.electron.vth[:,ir], pdf_electron,
+                                             vpa, vperp, z, composition.me_over_mi)
+        @views calculate_electron_qpar_no_r!(moments.electron, pdf_electron,
+                                             scratch.electron_p, scratch.electron_density,
+                                             moments.electron.upar[:,ir],
+                                             moments.ion.upar[:,ir,:],
+                                             collisions.electron_fluid.nu_ei,
+                                             composition.me_over_mi,
+                                             composition.electron_physics, vperp, vpa, ir)
+        if composition.electron_physics == braginskii_fluid
+            @views electron_fluid_qpar_boundary_condition!(
+                       scratch.electron_p, moments.electron.upar[:,ir],
+                       scratch.electron_density, moments.electron, z)
+        end
+    end
+
+    return nothing
+end
+
 
 """
 'Primary' time derivatives are calculated when doing the time advance for moment
@@ -2538,6 +2632,8 @@ update velocity moments that are calculable from the evolved ion pdf
     if !moments.evolve_p
         update_p!(new_scratch.p, new_scratch.density, moments.ion.upar, ff, vpa, vperp, z,
                   r, composition, moments.evolve_density, moments.evolve_n_upar)
+        update_vth!(moments.ion.vth, moments.ion.temp, new_scratch.p, new_scratch.density,
+                    z, r, composition)
     end
     update_ppar!(moments.ion.ppar, new_scratch.density, moments.ion.upar, moments.ion.vth,
                  new_scratch.p, ff, vpa, vperp, z, r, composition, moments.evolve_density,
@@ -2552,10 +2648,7 @@ update velocity moments that are calculable from the evolved ion pdf
             update_chodura!(moments,ff,vpa,vperp,z,r,r_spectral,composition,geometry,scratch_dummy,z_advect)
         end
     end
-    # update the thermal speed
     @begin_s_r_z_region()
-    update_vth!(moments.ion.vth, moments.ion.temp, new_scratch.p, new_scratch.density, z,
-                r, composition)
     # update the parallel heat flux
     update_ion_qpar!(moments.ion.qpar, new_scratch.density, moments.ion.upar,
                      moments.ion.vth, moments.ion.dT_dz, ff, vpa, vperp, z, r,
@@ -2598,6 +2691,8 @@ update velocity moments that are calculable from the evolved neutral pdf
                           moments.neutral.vth, new_scratch.pdf_neutral, vz, vr, vzeta, z,
                           r, composition, moments.evolve_density, moments.evolve_n_upar,
                           moments.evolve_p)
+        update_neutral_vth!(moments.neutral.vth, new_scratch.p_neutral,
+                            new_scratch.density_neutral, z, r, composition)
     end
     # pz is needed for the neutral parallel momentum equation if evolving uz and the
     # neutral pressure equation if evolving p.
@@ -2605,8 +2700,14 @@ update velocity moments that are calculable from the evolved neutral pdf
                        moments.neutral.uz, new_scratch.p_neutral, moments.neutral.vth,
                        new_scratch.pdf_neutral, vz, vr, vzeta, z, r, composition,
                        moments.evolve_density, moments.evolve_n_upar, moments.evolve_p)
-    update_neutral_vth!(moments.neutral.vth, new_scratch.p_neutral,
-                        new_scratch.density_neutral, z, r, composition)
+
+    # update the parallel heat flux
+    update_neutral_qz!(moments.neutral.qz, new_scratch.density_neutral,
+                       moments.neutral.uz, moments.neutral.vth, new_scratch.pdf_neutral,
+                       vz, vr, vzeta, z, r, composition, moments.evolve_density,
+                       moments.evolve_n_upar, moments.evolve_p)
+
+    return nothing
 end
 
 """
