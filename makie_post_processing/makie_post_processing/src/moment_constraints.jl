@@ -236,8 +236,7 @@ function constraints_plots(run_info; plot_prefix=plot_prefix)
             end
 
             # Electrons
-            if any(ri.composition.electron_physics ∈ (kinetic_electrons,
-                                                      kinetic_electrons_with_temperature_equation)
+            if any(ri.composition.electron_physics === kinetic_electrons
                    for ri ∈ run_info)
 
                 fig, ax = get_1d_ax(; xlabel="z", ylabel="constraint coefficient")
@@ -412,8 +411,7 @@ function constraints_plots(run_info; plot_prefix=plot_prefix)
             end
 
             # Electrons
-            if any(ri.composition.electron_physics ∈ (kinetic_electrons,
-                                                      kinetic_electrons_with_temperature_equation)
+            if any(ri.composition.electron_physics === kinetic_electrons
                    for ri ∈ run_info)
 
                 frame_index = Observable(1)
