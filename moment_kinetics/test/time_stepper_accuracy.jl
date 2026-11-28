@@ -1,0 +1,236 @@
+module TimeStepperAccuracy
+
+include("setup.jl")
+
+using moment_kinetics.load_data: get_run_info_no_setup, close_run_info, get_variable
+
+using moment_kinetics.StatsBase: mean
+
+sound_wave = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
+                                                      "n_neutral_species" => 1,
+                                                      "electron_physics" => "boltzmann_electron_response",
+                                                      "T_e" => 1.0),
+                         "ion_species_1" => OptionsDict("initial_density" => 0.5,
+                                                        "initial_temperature" => 0.3333333333333333),
+                         "z_IC_ion_species_1" => OptionsDict("initialization_option" => "sinusoid",
+                                                             "density_amplitude" => 0.001,
+                                                             "density_phase" => 0.0,
+                                                             "upar_amplitude" => 0.0,
+                                                             "upar_phase" => 0.0,
+                                                             "temperature_amplitude" => 0.0,
+                                                             "temperature_phase" => 0.0),
+                         "neutral_species_1" => OptionsDict("initial_density" => 0.5,
+                                                            "initial_temperature" => 0.3333333333333333),
+                         "z_IC_neutral_species_1" => OptionsDict("initialization_option" => "sinusoid",
+                                                                 "density_amplitude" => 0.001,
+                                                                 "density_phase" => 0.0,
+                                                                 "upar_amplitude" => 0.0,
+                                                                 "upar_phase" => 0.0,
+                                                                 "temperature_amplitude" => 0.0,
+                                                                 "temperature_phase" => 0.0),
+                         "output" => OptionsDict("run_name" => "sound_wave",),
+                         "evolve_moments" => OptionsDict("density" => false,
+                                                         "parallel_flow" => false,
+                                                         "pressure" => false),
+                         "reactions" => OptionsDict("charge_exchange_frequency" => 0.8885765876316732,
+                                                    "ionization_frequency" => 0.0),
+                         "timestepping" => OptionsDict("nstep" => 10,
+                                                       "dt" => 0.001414213562373095,
+                                                       "nwrite" => 10,
+                                                       "nwrite_dfns" => 10,
+                                                       "split_operators" => false),
+                         "r" => OptionsDict("ngrid" => 1,
+                                            "nelement" => 1,
+                                            "discretization" => "chebyshev_pseudospectral"),
+                         "vperp" => OptionsDict("ngrid" => 1,
+                                                "nelement" => 1,
+                                                "L" => 1.4142135623730951,
+                                                "discretization" => "chebyshev_pseudospectral"),
+                         "z" => OptionsDict("discretization" => "chebyshev_pseudospectral",
+                                            "ngrid" => 9,
+                                            "nelement" => 2),
+                         "vpa" => OptionsDict("discretization" => "chebyshev_pseudospectral",
+                                              "ngrid" => 17,
+                                              "nelement" => 8),
+                         "vz" => OptionsDict("discretization" => "chebyshev_pseudospectral",
+                                             "ngrid" => 17,
+                                             "nelement" => 8),
+                        )
+
+sound_wave_split1 =
+    recursive_merge(sound_wave,
+                    OptionsDict("output" => OptionsDict("run_name" => "sound_wave_split1"),
+                                "evolve_moments" => OptionsDict("density" => true)))
+
+sound_wave_split2 =
+    recursive_merge(sound_wave_split1,
+                    OptionsDict("output" => OptionsDict("run_name" => "sound_wave_split2"),
+                                "evolve_moments" => OptionsDict("parallel_flow" => true)))
+
+sound_wave_split3 =
+    recursive_merge(sound_wave_split2,
+                    OptionsDict("output" => OptionsDict("run_name" => "sound_wave_split3"),
+                                "evolve_moments" => OptionsDict("pressure" => true),
+                                "vpa" => OptionsDict("L" => 13.856406460551018),
+                                "vz" => OptionsDict("L" => 13.856406460551018)))
+
+
+
+# We might want to test the timestep accuracy from a restarted run, to avoid an initial
+# transient that might be badly behaved due to initial conditions that are not perfectly
+# smooth, etc. In this case the input file for the 'setup run' can be passed as the first
+# argument. For kinetic electron runs, we might want a first Boltzmann electron run
+# (`setup_input1`), followed by a kinetic electron run to restart from (`setup_input2`).
+function get_accuracy(input_dict, restart=false)
+    input_dict = deepcopy(input_dict)
+    test_output_directory = input_dict["output"]["base_directory"]
+    run_name = input_dict["output"]["run_name"]
+
+    output_dirs = String[]
+    for i ∈ 1:3
+        this_run_name = run_name * "$i"
+        push!(output_dirs, joinpath(test_output_directory, this_run_name))
+        input_dict["output"]["run_name"] = this_run_name
+
+        quietoutput() do
+            run_moment_kinetics(input_dict; restart)
+        end
+
+        input_dict["timestepping"]["dt"] /= 2.0
+        input_dict["timestepping"]["nout"] *= 2
+        input_dict["timestepping"]["nwrite"] *= 2
+        input_dict["timestepping"]["nwrite_dfns"] *= 2
+    end
+
+    this_run_name = run_name * "final"
+    # Decrease again so 'final' run has 4x smaller timestep than the last 'test' run.
+    input_dict["timestepping"]["dt"] /= 2.0
+    input_dict["timestepping"]["nout"] *= 2
+    input_dict["timestepping"]["nwrite"] *= 2
+    input_dict["timestepping"]["nwrite_dfns"] *= 2
+    push!(output_dirs, joinpath(test_output_directory, this_run_name))
+    input_dict["output"]["run_name"] = this_run_name
+
+    quietoutput() do
+        run_moment_kinetics(input_dict; restart)
+    end
+
+    if global_rank[] == 0
+        run_info = get_run_info_no_setup(output_dirs...)
+        phi = get_variable(run_info, "phi"; it=-1)
+        close_run_info(run_info)
+
+        final_phi = phi[end]
+        errors = [p .- final_phi for p ∈ phi[1:end-1]]
+
+        error_rms = [sqrt(mean(err.^2)) for err ∈ errors]
+        error_max = [maximum(abs.(err)) for err ∈ errors]
+
+        ratios_rms = [error_rms[i] / error_rms[i+1] for i ∈ 1:length(error_rms)-1]
+        ratios_max = [error_max[i] / error_max[i+1] for i ∈ 1:length(error_max)-1]
+
+        # Expect the errors to reduce by factors of 2^p at each step, where p is the order
+        # of accuracy. Then p=log2(ratio). Take the minimum to be conservative.
+        accuracy_order_rms = minimum(log2.(ratios_rms))
+        accuracy_order_max = minimum(log2.(ratios_max))
+    else
+        accuracy_order_rms = nothing
+        accuracy_order_max = nothing
+    end
+
+    return accuracy_order_rms, accuracy_order_max
+end
+
+function test_accuracy(input_dict, setup_input1=nothing, setup_input2=nothing;
+                       atol=0.2, imex=false)
+
+    input_dict = deepcopy(input_dict)
+    if setup_input1 !== nothing
+        setup_input1 = deepcopy(setup_input1)
+    end
+    if setup_input2 !== nothing
+        setup_input2 = deepcopy(setup_input2)
+    end
+
+    test_output_directory = get_MPI_tempdir()
+
+    input_dict["output"]["base_directory"] = test_output_directory
+
+    restart = false
+    if setup_input1 !== nothing
+        setup_name = "setup1"
+        setup_input1["output"]["base_directory"] = test_output_directory
+        setup_input1["output"]["run_name"] = setup_name
+
+        quietoutput() do
+            run_moment_kinetics(setup_input1)
+        end
+
+        restart = joinpath(test_output_directory, setup_name, setup_name * ".dfns.h5")
+    end
+
+    if setup_input2 !== nothing
+        setup_name = "setup2"
+        setup_input2["output"]["base_directory"] = test_output_directory
+        setup_input2["output"]["run_name"] = setup_name
+
+        quietoutput() do
+            run_moment_kinetics(setup_input2; restart)
+        end
+
+        restart = joinpath(test_output_directory, setup_name, setup_name * ".dfns.h5")
+    end
+
+    if !imex
+        methods = [("SSPRK1", 1),
+                   ("SSPRK2", 2),
+                   ("SSPRK3", 3),
+                   ("SSPRK4", 3),
+                   ("RKF5(4)", 5),
+                   ("Fekete10(4)", 4),
+                   ("Fekete6(4)", 4),
+                   ("Fekete4(3)", 3),
+                   ("Fekete4(2)", 2),
+                  ]
+    else
+        methods = Tuple{String,Int64}[]
+    end
+    push!(methods, [("KennedyCarpenterARK437", 4),
+                    ("KennedyCarpenterARK324", 3),
+                    ("PareschiRusso2(2,2,2)", 2),
+                    ("PareschiRusso2(3,2,2)", 2),
+                    ("PareschiRusso2(3,3,2)", 2),
+                    ("PareschiRusso3(4,3,3)", 3),
+                    ("EulerIMEX", 1),
+                   ]...)
+
+    @testset "$method" for (method, expected_order) ∈ methods
+        input_dict["timestepping"]["type"] = method
+        # Need to use fixed timestep size to check order of accuracy.
+        input_dict["timestepping"]["adaptive"] = false
+
+        accuracy_order_rms, accuracy_order_max = get_accuracy(input_dict, restart) 
+
+        @test isapprox(accuracy_order_rms, expected_order; atol)
+        @test isapprox(accuracy_order_max, expected_order; atol)
+    end
+    return nothing
+end
+
+function runtests()
+    @testset "timestepper accuracy" begin
+        @testset "$(input_dict["output"]["run_name"])" for (input_dict, setup_input1, setup_input2, imex) ∈ [(sound_wave, nothing, nothing, false),
+                                                                                                             (sound_wave_split1, nothing, nothing, false),
+                                                                                                             (sound_wave_split2, nothing, nothing, false),
+                                                                                                             (sound_wave_split3, nothing, nothing, false),
+                                                                                                            ]
+            test_accuracy(input_dict, setup_input1, setup_input2; imex)
+        end
+    end
+    return nothing
+end
+
+end # TimeStepperAccuracy
+
+using .TimeStepperAccuracy
+TimeStepperAccuracy.runtests()
