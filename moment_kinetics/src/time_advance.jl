@@ -2927,6 +2927,11 @@ moments and moment derivatives
                             r_spectral, geometry, gyroavs, scratch_dummy, z_advect,
                             collisions, diagnostic_moments)
 
+    calculate_ion_moment_derivatives!(moments, fields, geometry, collisions, composition,
+                                      this_scratch, scratch_dummy, r, z, vperp,
+                                      r_spectral, z_spectral,
+                                      num_diss_params.ion.moment_dissipation_coefficient)
+
     if !(moments.evolve_density && moments.evolve_n_upar)
         # Ion n_upar and (possibly) n are only now calculated, so can now update electron
         # moments and phi for evolve_n_upar=false case.
@@ -2959,11 +2964,6 @@ moments and moment derivatives
         update_phi!(fields, this_scratch, vperp, z, r, composition, collisions, moments,
                     geometry, z_spectral, r_spectral, scratch_dummy, gyroavs, boundaries)
     end
-
-    calculate_ion_moment_derivatives!(moments, fields, geometry, collisions, composition,
-                                      this_scratch, scratch_dummy, r, z, vperp,
-                                      r_spectral, z_spectral,
-                                      num_diss_params.ion.moment_dissipation_coefficient)
 
     if composition.n_neutral_species > 0
         if pdf_bc_constraints
