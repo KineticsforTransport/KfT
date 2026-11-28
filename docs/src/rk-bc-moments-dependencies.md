@@ -45,15 +45,15 @@ dependencies on moments).
      (the boundary conditions take care of enforcing constraints at the
      boundary points, and must not modify the shape functions on the boundary
      points before applying boundary conditions).
-7. (Unless full-f) calculate `phi`, `Ez`, vEr`, `vEz`.
+7. Derived moments for electrons, e.g. `qpar` and `ppar`/`pperp`. Derivatives of
+   moments.
+   - depends on fully updated electron shape functions and input moments,
+     including any moment constraints and boundary conditions.
+8. (Unless full-f) calculate `phi`, `Ez`, vEr`, `vEz`.
    - depends on `scratch.electron_density`.
    - eventually `phi` calculated as part of iteration with electron shape
      function boundary conditions, when using kinetic electrons, instead of
      here.
-8. Derived moments for electrons, e.g. `qpar` and `ppar`/`pperp`. Derivatives of
-   moments.
-   - depends on fully updated electron shape functions and input moments,
-     including any moment constraints and boundary conditions.
 9. Apply the sheath-entrance boundary condition for ions.
    - sets ion shape function at sheath entrance when ions are treated
      kinetically, or `this_scratch.n_upar` and `moments.ion.upar` at the sheath
@@ -108,11 +108,12 @@ dependencies on moments).
    `moments.neutral.n_uz`, `moments.neutral.p`.
 
 Additional note for IMEX methods: The
-[`apply_all_bcs_constraints_update_moments!`](@ref) function is used to apply
-boundary conditions and constraints after the implicit part of the stage, to
-the variables in `scratch_implicit`. However, at that point it must not modify
-`moments` or `fields`, because these should remain at the 'old' values for the
-explicit part of the step, which is computed after the implicit part. `moments`
-and `fields` should only be update at the end of the complete RK stage (both
-implicit and explicit). This is handled by passing the argument
-`update_moments_fields=false` in the call after the implicit part of the step.
+[`moment_kinetics.time_advance.apply_all_bcs_constraints_update_moments!`](@ref)
+function is used to apply boundary conditions and constraints after the
+implicit part of the stage, to the variables in `scratch_implicit`. However, at
+that point it must not modify `moments` or `fields`, because these should
+remain at the 'old' values for the explicit part of the step, which is computed
+after the implicit part. `moments` and `fields` should only be update at the
+end of the complete RK stage (both implicit and explicit). This is handled by
+passing the argument `update_moments_fields=false` in the call after the
+implicit part of the step.
