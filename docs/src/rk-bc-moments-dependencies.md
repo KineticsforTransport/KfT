@@ -109,11 +109,15 @@ dependencies on moments).
 
 Additional note for IMEX methods: The
 [`moment_kinetics.time_advance.apply_all_bcs_constraints_update_moments!`](@ref)
-function is used to apply boundary conditions and constraints after the
-implicit part of the stage, to the variables in `scratch_implicit`. However, at
-that point it must not modify `moments` or `fields`, because these should
-remain at the 'old' values for the explicit part of the step, which is computed
-after the implicit part. `moments` and `fields` should only be update at the
-end of the complete RK stage (both implicit and explicit). This is handled by
-passing the argument `update_moments_fields=false` in the call after the
-implicit part of the step.
+function is used to apply boundary conditions and constraints, to calculate
+derived moments and their derivatives, and to calculate the EM fields after
+both implicit and explicit parts of the stage. The calculation of derived
+moments and EM fields is (for any particular variable) only needed in one place
+- after implicit or explicit part of step (depending on which step the variable
+that it is derived from is updated in). However, to avoid a hard-to-maintain
+collection of if-clauses to enable/disable these calculations depending on
+which terms are treated implicitly/explicitly, we choose to just duplicate the
+calculations in both places. As they are just moment calculations, they should
+not be too expensive, and any 'unneeded' results should also be unused in the
+following part of the stage so it should not introduce any error or
+inconsistency.
