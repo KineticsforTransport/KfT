@@ -107,17 +107,32 @@ dependencies on moments).
    `moments.electron.upar`, `moments.electron.p`, `moments.neutral.dens`,
    `moments.neutral.n_uz`, `moments.neutral.p`.
 
-Additional note for IMEX methods: The
+Additional notes for IMEX methods:
+
+The
 [`moment_kinetics.time_advance.apply_all_bcs_constraints_update_moments!`](@ref)
 function is used to apply boundary conditions and constraints, to calculate
 derived moments and their derivatives, and to calculate the EM fields after
 both implicit and explicit parts of the stage. The calculation of derived
 moments and EM fields is (for any particular variable) only needed in one place
-- after implicit or explicit part of step (depending on which step the variable
-that it is derived from is updated in). However, to avoid a hard-to-maintain
-collection of if-clauses to enable/disable these calculations depending on
-which terms are treated implicitly/explicitly, we choose to just duplicate the
-calculations in both places. As they are just moment calculations, they should
-not be too expensive, and any 'unneeded' results should also be unused in the
-following part of the stage so it should not introduce any error or
-inconsistency.
+\- after implicit or explicit part of step (depending on which step the
+variable that it is derived from is updated in). However, to avoid a
+hard-to-maintain collection of if-clauses to enable/disable these calculations
+depending on which terms are treated implicitly/explicitly, we choose to just
+duplicate the calculations in both places. As they are just moment
+calculations, they should not be too expensive, and any 'unneeded' results
+should also be unused in the following part of the stage so it should not
+introduce any error or inconsistency.
+
+There is a similar issue with applying the boundary conditions and moment
+constraints to shape functions. In principle this only needs to be done in one
+place (either after explicit or implicit part of step). However, in IMEX
+methods she shape functions are copied from `scratch` to `scratch_implicit`,
+and after the implicit part of the step the boundary conditions and constraints
+are only applied to the copy in `scratch_implicit`, while the final result of
+the step is a linear combination of both `scratch` and `scratch_implicit`, so
+both copies need boundary conditions and constraints. It would be possible to
+remove the duplication by applying boundary conditions and constraints only to
+the shape functions that need them after the relevant part of the step (before
+copying into `scratch_implicit`), but again the necessary if-clauses would be
+hard to maintain, so at least for now we prefer to just apply in both places.
