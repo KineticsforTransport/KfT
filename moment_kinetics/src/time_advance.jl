@@ -2869,6 +2869,8 @@ moments and moment derivatives
     # of phi/Er, because in 2D case vEz (which depends on Er, which depends on phi) is
     # needed for the sheath-entrance boundary condition on the distribution function.
     if moments.evolve_density && moments.evolve_n_upar
+        calculate_electron_moments_not_anyzv!(this_scratch, pdf, moments, composition,
+                                              collisions, r, z, vperp, vpa)
         calculate_electron_moment_derivatives!(moments, this_scratch, scratch_dummy, z,
                                                z_spectral,
                                                num_diss_params.electron.moment_dissipation_coefficient,
