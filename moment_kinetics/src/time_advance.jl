@@ -3728,23 +3728,13 @@ end
         rk_update!(scratch, scratch_implicit, moments, t_params, istage, composition)
         write_debug_IO(scratch[istage+1], istage, "rk_update!")
 
-        # Always apply boundary conditions and constraints here for explicit schemes. For
-        # IMEX schemes, only apply boundary conditions and constraints at the final RK
-        # stage - for other stages they are imposed after the implicit part of the step.
-        # If `implicit_coefficient_is_zero` is true for the next stage, then this step is
-        # explicit, so we need the bcs and constraints.
-        apply_bc_constraints = (t_params.rk_coefs_implicit === nothing
-                                || !t_params.implicit_ion_advance
-                                || (istage == n_rk_stages && t_params.implicit_coefficient_is_zero[1])
-                                || t_params.implicit_coefficient_is_zero[istage+1])
         diagnostic_moments = diagnostic_checks && istage == n_rk_stages
         bcs_constraints_success = apply_all_bcs_constraints_update_moments!(
             scratch[istage+1], pdf, moments, fields, boundaries, vz, vr, vzeta, vpa,
             vperp, z, r, spectral_objects, advect_objects, composition, collisions,
             geometry, gyroavs, external_source_settings, num_diss_params, t_params,
             nl_solver_params, advance, scratch_dummy, diagnostic_moments,
-            max_electron_pdf_iterations, max_electron_sim_time;
-            pdf_bc_constraints=apply_bc_constraints)
+            max_electron_pdf_iterations, max_electron_sim_time)
         write_debug_IO(scratch[istage+1], istage,
                        "apply_all_bcs_constraints_update_moments!")
         if bcs_constraints_success != ""
