@@ -106,3 +106,13 @@ dependencies on moments).
    `moments.ion.n_upar`, `moments.ion.p`, `moments.electron.dens`,
    `moments.electron.upar`, `moments.electron.p`, `moments.neutral.dens`,
    `moments.neutral.n_uz`, `moments.neutral.p`.
+
+Additional note for IMEX methods: The
+[`apply_all_bcs_constraints_update_moments!`](@ref) function is used to apply
+boundary conditions and constraints after the implicit part of the stage, to
+the variables in `scratch_implicit`. However, at that point it must not modify
+`moments` or `fields`, because these should remain at the 'old' values for the
+explicit part of the step, which is computed after the implicit part. `moments`
+and `fields` should only be update at the end of the complete RK stage (both
+implicit and explicit). This is handled by passing the argument
+`update_moments_fields=false` in the call after the implicit part of the step.
