@@ -4290,7 +4290,7 @@ function _get_fake_moments_fields_scratch(all_moments, it; ion_extra::Tuple=(),
 end
 
 """
-    get_variable(run_info::Tuple, variable_name::AbstractString; kwargs...)
+    get_variable(run_info::Vector, variable_name::AbstractString; kwargs...)
     get_variable(run_info, variable_name::AbstractString; kwargs...)
 
 Get an array (or Tuple of arrays, if `run_info` is a Tuple) of the data for
