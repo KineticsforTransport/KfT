@@ -2982,8 +2982,9 @@ moments and moment derivatives
             # n_upar between 'pdf', 'scratch[istage]' and 'scratch[istage+1]' might mean a point
             # that should be set to zero at the sheath boundary according to the final n_upar
             # has a non-zero contribution from one or more of the terms.  NB: probably need to
-            # do the same for the evolved moments Note, so far vr and vzeta do not need advect
-            # objects, so pass `nothing` for those as a placeholder
+            # do the same for the evolved moments.
+            # Note, so far vr and vzeta do not need advect objects, so pass `nothing` for
+            # those as a placeholder.
             enforce_neutral_boundary_conditions!(this_scratch.pdf_neutral,
                 this_scratch.pdf, this_scratch.density_neutral, this_scratch.n_uz_neutral,
                 this_scratch.p_neutral, boundaries, moments, this_scratch.density,
