@@ -43,7 +43,7 @@ function _my_solve(A::AbstractMatrix, b::AbstractArray, do_simplify)
     #b = Num.(value.(SymbolicUtils.quick_cancel.(b)))
     A = Rational{BigInt}.(value.(SymbolicUtils.quick_cancel.(A)))
     b = Rational{BigInt}.(value.(SymbolicUtils.quick_cancel.(b)))
-    sol = value.(sym_lu(A) \ b)
+    sol = value.(lu(A) \ b)
     do_simplify ? SymbolicUtils.simplify_fractions.(sol) : sol
 end
 
@@ -247,7 +247,7 @@ function convert_butcher_tableau_for_moment_kinetics(a, b,
 
     # Construct equations that can be solved for rk_coefs entries by equating the
     # coefficients of each k[i], k_implicit[i] in the two sets of expressions
-    rk_coefs_equations = []
+    rk_coefs_equations = Symbolics.Equation[]
     for (i, (rk_coefs_expr, Butcher_expr)) ∈ enumerate(zip(y_rk_coefs_expressions, y_k_expressions))
         for j ∈ 1:n_rk_stages
             lhs = Symbolics.coeff(rk_coefs_expr, k_implicit[j])
@@ -591,9 +591,10 @@ function convert_and_check_butcher_tableau(name, a, b,
     if imex
         print("rk_coefs_implicit="); display(rk_coefs_implicit)
     end
-    print("rk_coefs(Float64)="); display(Float64.(rk_coefs))
+    println("check rk_coefs ", rk_coefs)
+    print("rk_coefs(Float64)="); display(Float64.(value.(rk_coefs)))
     if imex
-        print("rk_coefs_implicit(Float64)="); display(Float64.(rk_coefs_implicit))
+        print("rk_coefs_implicit(Float64)="); display(Float64.(value.(rk_coefs_implicit)))
     end
     println("a=$a")
     println("b=$b")
@@ -612,7 +613,7 @@ function convert_and_check_butcher_tableau(name, a, b,
     if size(b, 1) > 1
         # Adaptive timestep
         error_sum = sum(rk_coefs[:,end]) + sum(rk_coefs_implicit[:,end])
-        if abs(error_sum - 1) > 1.0e-13
+        if abs(value(error_sum) - 1) > 1.0e-13
             error("Sum of loworder coefficients should be 1. Got ", error_sum, " ≈ ", Float64(error_sum))
         end
         check_end -= 1
@@ -626,7 +627,7 @@ function convert_and_check_butcher_tableau(name, a, b,
         else
             error_sum = sum(rk_coefs[:,i]) + sum(rk_coefs_implicit[1:i,i+1])
         end
-        if abs(error_sum - 1) > 1.0e-13
+        if abs(value(error_sum) - 1) > 1.0e-13
             error("Sum of RK coefficients should be 1 for each stage. Got ", error_sum, " ≈ ", Float64(error_sum))
         end
     end
@@ -637,7 +638,7 @@ function convert_and_check_butcher_tableau(name, a, b,
             check_end_implicit -= 1
         end
         for i ∈ 1:check_end_implicit - 1
-            if !all(abs.(rk_coefs_implicit[i+1:end,i]) .< 1.0e-13)
+            if !all(abs.(value.(rk_coefs_implicit[i+1:end,i])) .< 1.0e-13)
                 error("Implicit RK coefficients should be 0 for j>i. Got ", rk_coefs_implicit[i+1:end,i], " ≈ ", Float64.(rk_coefs_implicit[i+1:end,i]))
             end
         end
@@ -646,7 +647,7 @@ function convert_and_check_butcher_tableau(name, a, b,
                 if rk_coefs_implicit[i,i] != 1
                     error("Diagonal RK coefficient should be 1 when a_implicit[$i,$i]=0, got rk_coefs_implicit[$i,$i]=", rk_coefs_implicit[i,i])
                 end
-            elseif abs(rk_coefs_implicit[i,i] - a_implicit[i,i]) > 1.0e-13
+            elseif abs(value(rk_coefs_implicit[i,i]) - a_implicit[i,i]) > 1.0e-13
                 error("Diagonal RK coefficient should be equal to a_implicit[i,i] for each stage. Got rk_coefs_implicit[$i,$i]=", rk_coefs_implicit[i,i] - a_implicit[i,i], " a_implicit[$i,$i]=", a_implicit[i,i])
             end
         end
@@ -668,12 +669,12 @@ function convert_and_check_butcher_tableau(name, a, b,
                   * "New:      $b_check")
         end
     else
-        if maximum(abs.(a_check .- a)) > 1.0e-13
+        if maximum(abs.(value.(a_check) .- a)) > 1.0e-13
             error("Converting rk_coefs back to Butcher tableau gives different 'a':\n"
                   * "Original: $a\n"
                   * "New:      $a_check")
         end
-        if maximum(abs.(b_check .- b)) > 1.0e-13
+        if maximum(abs.(value.(b_check) .- b)) > 1.0e-13
             error("Converting rk_coefs back to Butcher tableau gives different 'b':\n"
                   * "Original: $b\n"
                   * "New:      $b_check")
@@ -691,12 +692,12 @@ function convert_and_check_butcher_tableau(name, a, b,
                   * "New:      $b_check_implicit")
         end
     else
-        if maximum(abs.(a_check_implicit .- a_implicit)) > 1.0e-13
+        if maximum(abs.(value.(a_check_implicit) .- a_implicit)) > 1.0e-13
             error("Converting rk_coefs back to Butcher tableau gives different 'a_implicit':\n"
                   * "Original: $a_implicit\n"
                   * "New:      $a_check_implicit")
         end
-        if maximum(abs.(b_check_implicit .- b_implicit)) > 1.0e-13
+        if maximum(abs.(value.(b_check_implicit) .- b_implicit)) > 1.0e-13
             error("Converting rk_coefs back to Butcher tableau gives different 'b_implicit':\n"
                   * "Original: $b_implicit\n"
                   * "New:      $b_check_implicit")
@@ -986,6 +987,13 @@ function calculate_all_coeffs()
          0 0   ;
          1 1//2],
        )
+
+    convert_and_check_butcher_tableau(
+        "Forward Euler",
+        Rational{Int64}[0;
+                       ],
+        Rational{Int64}[1],
+        ; low_storage=false)
 
     println("\n\nIMEX methods\n============\n")
 
