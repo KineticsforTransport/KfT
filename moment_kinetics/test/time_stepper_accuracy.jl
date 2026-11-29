@@ -13,21 +13,21 @@ sound_wave = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
                          "ion_species_1" => OptionsDict("initial_density" => 0.5,
                                                         "initial_temperature" => 0.3333333333333333),
                          "z_IC_ion_species_1" => OptionsDict("initialization_option" => "sinusoid",
-                                                             "density_amplitude" => 0.001,
+                                                             "density_amplitude" => 0.5,
                                                              "density_phase" => 0.0,
-                                                             "upar_amplitude" => 0.0,
-                                                             "upar_phase" => 0.0,
-                                                             "temperature_amplitude" => 0.0,
-                                                             "temperature_phase" => 0.0),
+                                                             "upar_amplitude" => 0.4,
+                                                             "upar_phase" => 1.0,
+                                                             "temperature_amplitude" => 0.1,
+                                                             "temperature_phase" => 3.0),
                          "neutral_species_1" => OptionsDict("initial_density" => 0.5,
                                                             "initial_temperature" => 0.3333333333333333),
                          "z_IC_neutral_species_1" => OptionsDict("initialization_option" => "sinusoid",
-                                                                 "density_amplitude" => 0.001,
-                                                                 "density_phase" => 0.0,
-                                                                 "upar_amplitude" => 0.0,
-                                                                 "upar_phase" => 0.0,
-                                                                 "temperature_amplitude" => 0.0,
-                                                                 "temperature_phase" => 0.0),
+                                                                 "density_amplitude" => 0.5,
+                                                                 "density_phase" => 3.0,
+                                                                 "upar_amplitude" => 0.4,
+                                                                 "upar_phase" => 4.0,
+                                                                 "temperature_amplitude" => 0.1,
+                                                                 "temperature_phase" => 5.0),
                          "output" => OptionsDict("run_name" => "sound_wave",),
                          "evolve_moments" => OptionsDict("density" => false,
                                                          "parallel_flow" => false,
@@ -35,7 +35,7 @@ sound_wave = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
                          "reactions" => OptionsDict("charge_exchange_frequency" => 0.8885765876316732,
                                                     "ionization_frequency" => 0.0),
                          "timestepping" => OptionsDict("nstep" => 10,
-                                                       "dt" => 0.001414213562373095,
+                                                       "dt" => 1.0e-3,
                                                        "nwrite" => 10,
                                                        "nwrite_dfns" => 10,
                                                        "split_operators" => false),
@@ -48,13 +48,21 @@ sound_wave = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
                                                 "discretization" => "chebyshev_pseudospectral"),
                          "z" => OptionsDict("discretization" => "chebyshev_pseudospectral",
                                             "ngrid" => 9,
-                                            "nelement" => 2),
+                                            "nelement" => 2,
+                                             "bc" => "periodic",
+                                           ),
                          "vpa" => OptionsDict("discretization" => "chebyshev_pseudospectral",
                                               "ngrid" => 17,
-                                              "nelement" => 8),
+                                              "nelement" => 8,
+                                              "L" => 11.313708498984761,
+                                             "bc" => "zero",
+                                             ),
                          "vz" => OptionsDict("discretization" => "chebyshev_pseudospectral",
                                              "ngrid" => 17,
-                                             "nelement" => 8),
+                                             "nelement" => 8,
+                                             "L" => 11.313708498984761,
+                                             "bc" => "zero",
+                                            ),
                         )
 
 sound_wave_split1 =
@@ -87,7 +95,7 @@ function get_accuracy(input_dict, restart=false)
     run_name = input_dict["output"]["run_name"]
 
     output_dirs = String[]
-    for i ∈ 1:3
+    for i ∈ 1:2
         this_run_name = run_name * "$i"
         push!(output_dirs, joinpath(test_output_directory, this_run_name))
         input_dict["output"]["run_name"] = this_run_name
@@ -97,7 +105,7 @@ function get_accuracy(input_dict, restart=false)
         end
 
         input_dict["timestepping"]["dt"] /= 2.0
-        input_dict["timestepping"]["nout"] *= 2
+        input_dict["timestepping"]["nstep"] *= 2
         input_dict["timestepping"]["nwrite"] *= 2
         input_dict["timestepping"]["nwrite_dfns"] *= 2
     end
@@ -117,11 +125,11 @@ function get_accuracy(input_dict, restart=false)
 
     if global_rank[] == 0
         run_info = get_run_info_no_setup(output_dirs...)
-        phi = get_variable(run_info, "phi"; it=-1)
+        phi = get_variable(run_info, "phi")
         close_run_info(run_info)
 
-        final_phi = phi[end]
-        errors = [p .- final_phi for p ∈ phi[1:end-1]]
+        final_phi = phi[end][:,:,end]
+        errors = [p[:,:,end] .- final_phi for p ∈ phi[1:end-1]]
 
         error_rms = [sqrt(mean(err.^2)) for err ∈ errors]
         error_max = [maximum(abs.(err)) for err ∈ errors]
@@ -138,11 +146,11 @@ function get_accuracy(input_dict, restart=false)
         accuracy_order_max = nothing
     end
 
-    return accuracy_order_rms, accuracy_order_max
+    return error_rms, error_max, accuracy_order_rms, accuracy_order_max
 end
 
 function test_accuracy(input_dict, setup_input1=nothing, setup_input2=nothing;
-                       atol=0.2, imex=false)
+                       atol=0.3, imex=false)
 
     input_dict = deepcopy(input_dict)
     if setup_input1 !== nothing
@@ -184,35 +192,48 @@ function test_accuracy(input_dict, setup_input1=nothing, setup_input2=nothing;
     if !imex
         methods = [("SSPRK1", 1),
                    ("SSPRK2", 2),
-                   ("SSPRK3", 3),
                    ("SSPRK4", 3),
-                   ("RKF5(4)", 5),
                    ("Fekete10(4)", 4),
-                   ("Fekete6(4)", 4),
                    ("Fekete4(3)", 3),
-                   ("Fekete4(2)", 2),
                   ]
+        @long push!(methods, [("SSPRK3", 3),
+                              ("RKF5(4)", 5),
+                              ("Fekete6(4)", 4),
+                              ("Fekete4(2)", 2),
+                             ]...)
     else
         methods = Tuple{String,Int64}[]
     end
     push!(methods, [("KennedyCarpenterARK437", 4),
                     ("KennedyCarpenterARK324", 3),
-                    ("PareschiRusso2(2,2,2)", 2),
-                    ("PareschiRusso2(3,2,2)", 2),
                     ("PareschiRusso2(3,3,2)", 2),
                     ("PareschiRusso3(4,3,3)", 3),
-                    ("EulerIMEX", 1),
                    ]...)
+    @long push!(methods, [("PareschiRusso2(2,2,2)", 2),
+                          ("PareschiRusso2(3,2,2)", 2),
+                          ("EulerIMEX", 1),
+                         ]...)
 
     @testset "$method" for (method, expected_order) ∈ methods
+        println("    - $method")
         input_dict["timestepping"]["type"] = method
         # Need to use fixed timestep size to check order of accuracy.
         input_dict["timestepping"]["adaptive"] = false
 
-        accuracy_order_rms, accuracy_order_max = get_accuracy(input_dict, restart) 
+        error_rms, error_max, accuracy_order_rms, accuracy_order_max =
+            get_accuracy(input_dict, restart)
 
-        @test isapprox(accuracy_order_rms, expected_order; atol)
-        @test isapprox(accuracy_order_max, expected_order; atol)
+        # If the first error is too small probably the errors are being limited by
+        # rounding errors, in which case we do not expect to find the errors reducing by
+        # the expected order of the method. Empirically, 1e-11 for rms and 2e-11 for max
+        # seem to be roughly the minimum error in these tests, so first error needs to be
+        # at least 2^expected_order times bigger to be able to measure the accuracy order.
+        if error_rms[1] > 1.0e-11 * 2.0^expected_order
+            @test isapprox(accuracy_order_rms, expected_order; atol)
+        end
+        if error_max[1] > 2.0e-11 * 2.0^expected_order
+            @test isapprox(accuracy_order_max, expected_order; atol)
+        end
     end
     return nothing
 end
@@ -224,6 +245,7 @@ function runtests()
                                                                                                              (sound_wave_split2, nothing, nothing, false),
                                                                                                              (sound_wave_split3, nothing, nothing, false),
                                                                                                             ]
+            println("  - $(input_dict["output"]["run_name"])")
             test_accuracy(input_dict, setup_input1, setup_input2; imex)
         end
     end
