@@ -4,31 +4,27 @@ using .CalculateRKCoeffs: convert_rk_coefs_to_butcher_tableau
 using OrderedCollections: OrderedDict
 
 multiplier = 1
-dt = 1.0e-2 / multiplier
+dt = 2.0e-2 / multiplier
 function f(y)
     return y
     #return 1.0
 end
-function f_implicit(y, dt)
-    # Calculate derivative at the end of a 'backward Euler' step so that
-    #   (y_out - y)/dt = f(y_out)
-    # ⇒ y_out - y = dt * f(y_out) = dt * y_out
-    # ⇒ y_out = y / (1 - dt)
-    return f(y/(1 - dt))
+function f_implicit(y)
+    return 0.5 * y
 end
 function backward_euler(y, dt)
     # Do a 'backward Euler' solve so that
-    #   (y_out - y)/dt = f(y_out)
-    # ⇒ y_out - y = dt * f(y_out) = dt * y_out
-    # ⇒ y_out = y / (1 - dt)
-    return y / (1 - dt)
+    #   (y_out - y)/dt = f_implicit(y_out)
+    # ⇒ y_out - y = dt * f_implicit(y_out) = dt * 0.5 * y_out
+    # ⇒ y_out = y / (1 - 0.5 * dt)
+    return y / (1 - 0.5 * dt)
 end
 y0 = 1.0
-nsteps = 100 * multiplier
+nsteps = 50 * multiplier
 
 t = [i*dt for i ∈ 0:nsteps]
 analytic = @. y0*exp(t)
-analytic_implicit = @. y0*exp(2*t)
+analytic_implicit = @. y0*exp(1.5*t)
 #analytic = @. 1.0 + t
 
 function rk_advance_explicit(rk_coefs, y0, dt, nsteps)
@@ -88,7 +84,7 @@ function rk_advance(rk_coefs, y0, dt, nsteps, rk_coefs_implicit=nothing, implici
     for it ∈ 1:nsteps
         for istage ∈ 1:n_rk_stages
             if implicit_coefficient_is_zero[istage]
-                yscratch_implicit[istage] = yscratch[istage] + dt*f_implicit(yscratch[istage], 0.0)
+                yscratch_implicit[istage] = yscratch[istage] + dt*f_implicit(yscratch[istage])
                 yscratch[istage+1] = yscratch[istage] + dt*f(yscratch[istage])
             else
                 yscratch_implicit[istage] = backward_euler(yscratch[istage], dt*rk_coefs_implicit[istage,istage])
@@ -197,15 +193,15 @@ function rk_advance_butcher(a, b, y0, dt, nsteps, a_implicit=nothing, b_implicit
     error = fill(NaN, nsteps+1)
 
     for it ∈ 1:nsteps
-        kscratch_implicit[1] = dt*f_implicit(y, a_implicit[1,1] * dt)
         ystage = backward_euler(y, dt * a_implicit[1,1])
+        kscratch_implicit[1] = dt*f_implicit(ystage)
         kscratch[1] = dt*f(ystage)
         for i ∈ 2:n_rk_stages
             ytilde = y +
                      sum(a[i,j] * kscratch[j] for j ∈ 1:i-1) +
                      sum(a_implicit[i,j] * kscratch_implicit[j] for j ∈ 1:i-1)
             ystage = backward_euler(ytilde, dt * a_implicit[i,i])
-            kscratch_implicit[i] = dt*f_implicit(ytilde, dt * a_implicit[i,i])
+            kscratch_implicit[i] = dt*f_implicit(ystage)
             kscratch[i] = dt*f(ystage)
         end
         if adaptive
@@ -365,14 +361,18 @@ methods = OrderedDict(
                                 implicit_coefficient_is_zero=Bool[0, 0, 0, 0],
                                ),
 
-    "EulerIMEX" => (a=Rational{Int64}[0],
-                    b=Rational{Int64}[1],
-                    a_implicit=Rational{Int64}[1],
-                    b_implicit=Rational{Int64}[1],
-                    rk_coefs=Rational{BigInt}[0; 1;;],
-                    rk_coefs_implicit=Rational{BigInt}[1 0],
+    "EulerIMEX" => (a=Float64[0],
+                    b=Float64[1],
+                    a_implicit=Float64[1],
+                    b_implicit=Float64[1],
+                    rk_coefs=Float64[0; 1;;],
+                    rk_coefs_implicit=Float64[1 0],
                     implicit_coefficient_is_zero=Bool[0],
                    ),
+    "Euler" => (a=Float64[0],
+                b=Float64[1],
+                rk_coefs=Float64[0; 1;;],
+               ),
   )
 
 a, b = convert_rk_coefs_to_butcher_tableau(methods["RKF45"].rk_coefs, true, false)
@@ -385,15 +385,26 @@ for (k,v) ∈ methods
     println("\n", k)
 
     if imex
-        this_result, this_error = rk_advance(v.rk_coefs, y0, dt, nsteps, v.rk_coefs_implicit, v.implicit_coefficient_is_zero)
-        result_butcher, error_butcher = rk_advance_butcher(v.a, v.b, y0, dt, nsteps, v.a_implicit, v.b_implicit)
+        coarse_result, coarse_error = rk_advance(v.rk_coefs, y0, dt, nsteps, v.rk_coefs_implicit, v.implicit_coefficient_is_zero)
+        coarse_result_butcher, coarse_error_butcher = rk_advance_butcher(v.a, v.b, y0, dt, nsteps, v.a_implicit, v.b_implicit)
+        fine_result, fine_error = rk_advance(v.rk_coefs, y0, 0.5 * dt, 2 * nsteps, v.rk_coefs_implicit, v.implicit_coefficient_is_zero)
+        fine_result_butcher, fine_error_butcher = rk_advance_butcher(v.a, v.b, y0, 0.5 * dt, 2 * nsteps, v.a_implicit, v.b_implicit)
     else
-        this_result, this_error = rk_advance(v.rk_coefs, y0, dt, nsteps)
-        result_butcher, error_butcher = rk_advance_butcher(v.a, v.b, y0, dt, nsteps)
+        coarse_result, coarse_error = rk_advance(v.rk_coefs, y0, dt, nsteps)
+        coarse_result_butcher, coarse_error_butcher = rk_advance_butcher(v.a, v.b, y0, dt, nsteps)
+        fine_result, fine_error = rk_advance(v.rk_coefs, y0, 0.5 * dt, 2 * nsteps)
+        fine_result_butcher, fine_error_butcher = rk_advance_butcher(v.a, v.b, y0, 0.5 * dt, 2 * nsteps)
+    end
+    if imex
+        accuracy_order = log2(abs(analytic_implicit[end] - coarse_result[end]) / abs(analytic_implicit[end] - fine_result[end]))
+        accuracy_order_butcher = log2(abs(analytic_implicit[end] - coarse_result_butcher[end]) / abs(analytic_implicit[end] - fine_result_butcher[end]))
+    else
+        accuracy_order = log2(abs(analytic[end] - coarse_result[end]) / abs(analytic[end] - fine_result[end]))
+        accuracy_order_butcher = log2(abs(analytic[end] - coarse_result_butcher[end]) / abs(analytic[end] - fine_result_butcher[end]))
     end
 
     #for i ∈ 1:multiplier:nsteps+1
-    #    println("$i t=", t[i], " analytic=", analytic[i], " result=", this_result[i], " result_butcher=", result_butcher[i])
+    #    println("$i t=", t[i], " analytic=", analytic[i], " result=", fine_result[i], " result_butcher=", result_butcher[i])
     #end
     println("t=", t[end])
     if imex
@@ -401,10 +412,12 @@ for (k,v) ∈ methods
     else
         println("analytic       = ", analytic[end])
     end
-    println("result         = ", this_result[end])
-    println("result_butcher = ", result_butcher[end])
-    println("error         = ", this_error[end])
-    println("error_butcher = ", error_butcher[end])
+    println("result         = ", fine_result[end])
+    println("result_butcher = ", fine_result_butcher[end])
+    println("error         = ", fine_error[end])
+    println("error_butcher = ", fine_error_butcher[end])
+    println("accuracy_order = ", accuracy_order)
+    println("accuracy_order_butcher = ", accuracy_order_butcher)
 end
 
 n_rk_stages = 3
