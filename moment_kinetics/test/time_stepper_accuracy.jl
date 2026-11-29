@@ -82,7 +82,186 @@ sound_wave_split3 =
                                 "vpa" => OptionsDict("L" => 13.856406460551018),
                                 "vz" => OptionsDict("L" => 13.856406460551018)))
 
+wall_bc = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
+                                                   "n_neutral_species" => 0,
+                                                   "electron_physics" => "boltzmann_electron_response",
+                                                   "T_e" => 0.2,
+                                                   "T_wall" => 0.1),
+                      "ion_species_1" => OptionsDict("initial_density" => 1.0,
+                                                     "initial_temperature" => 0.3333333333333333),
+                      "z_IC_ion_species_1" => OptionsDict("initialization_option" => "gaussian",
+                                                          "density_amplitude" => 0.0,
+                                                          "density_phase" => 0.0,
+                                                          "upar_amplitude" => 1.4142135623730951,
+                                                          "upar_phase" => 0.0,
+                                                          "temperature_amplitude" => 0.0,
+                                                          "temperature_phase" => 0.0),
+                      "vpa_IC_ion_species_1" => OptionsDict("initialization_option" => "gaussian",
+                                                            "density_amplitude" => 1.0,
+                                                            "density_phase" => 0.0,
+                                                            "upar_amplitude" => 0.0,
+                                                            "upar_phase" => 0.0,
+                                                            "temperature_amplitude" => 0.0,
+                                                            "temperature_phase" => 0.0),
+                      "output" => OptionsDict("run_name" => "wall_bc"),
+                      "evolve_moments" => OptionsDict("density" => false,
+                                                      "parallel_flow" => false,
+                                                      "pressure" => false),
+                      "timestepping" => OptionsDict("nstep" => 10,
+                                                    "dt" => 1.0e-3,
+                                                    "nwrite" => 200,
+                                                    "split_operators" => false),
+                      "r" => OptionsDict("ngrid" => 1,
+                                         "nelement" => 1),
+                      "z" => OptionsDict("ngrid" => 9,
+                                         "nelement" => 8,
+                                         "bc" => "wall",
+                                         "discretization" => "chebyshev_pseudospectral"),
+                      "vpa" => OptionsDict("ngrid" => 10,
+                                           "nelement" => 15,
+                                           "L" => 25.455844122715714,
+                                           "bc" => "zero",
+                                           "discretization" => "chebyshev_pseudospectral",
+                                           "element_spacing_option" => "coarse_tails7.0710678118654755"),
+                      "ion_source_1" => OptionsDict("active" => true,
+                                                    "z_profile" => "gaussian",
+                                                    "z_width" => 0.125,
+                                                    "source_strength" => 2.8284271247461903,
+                                                    "source_T" => 2.0),
+                     )
 
+wall_bc_split1 = recursive_merge(wall_bc,
+                                 OptionsDict("output" => OptionsDict("run_name" => "wall_bc_split1"),
+                                             "evolve_moments" => OptionsDict("density" => true)))
+wall_bc_split2 = recursive_merge(wall_bc_split1,
+                                 OptionsDict("output" => OptionsDict("run_name" => "wall_bc_split2"),
+                                             "evolve_moments" => OptionsDict("parallel_flow" => true)))
+wall_bc_split3 = recursive_merge(wall_bc_split2,
+                                 OptionsDict("output" => OptionsDict("run_name" => "wall_bc_split3"),
+                                             "z" => OptionsDict("ngrid" => 5,
+                                                                "nelement" => 32),
+                                             "vpa" => OptionsDict("nelement" => 31,
+                                                                  "L" => 31.17691453623979,
+                                                                  "element_spacing_option" => "coarse_tails8.660254037844386"),
+                                             "vz" => OptionsDict("nelement" => 31,
+                                                                 "L" => 31.17691453623979,
+                                                                 "element_spacing_option" => "coarse_tails8.660254037844386"),
+                                             "evolve_moments" => OptionsDict("pressure" => true),
+                                             "ion_numerical_dissipation" => OptionsDict("force_minimum_pdf_value" => 0.0),
+                                             "neutral_numerical_dissipation" => OptionsDict("force_minimum_pdf_value" => 0.0)
+                                            ))
+
+wall_bc_setup = recursive_merge(wall_bc,
+                                OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+wall_bc_split1_setup = recursive_merge(wall_bc_split1,
+                                       OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+wall_bc_split2_setup = recursive_merge(wall_bc_split2,
+                                       OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+wall_bc_split3_setup = recursive_merge(wall_bc_split3,
+                                       OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+
+recycling = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
+                                                     "n_neutral_species" => 1,
+                                                     "electron_physics" => "boltzmann_electron_response",
+                                                     "T_e" => 0.2,
+                                                     "T_wall" => 0.1,
+                                                     "recycling_fraction" => 0.5),
+                        "ion_species_1" => OptionsDict("initial_density" => 1.0,
+                                                       "initial_temperature" => 0.3333333333333333),
+                        "z_IC_ion_species_1" => OptionsDict("initialization_option" => "gaussian",
+                                                            "density_amplitude" => 0.0,
+                                                            "density_phase" => 0.0,
+                                                            "upar_amplitude" => 1.4142135623730951,
+                                                            "upar_phase" => 0.0,
+                                                            "temperature_amplitude" => 0.0,
+                                                            "temperature_phase" => 0.0),
+                        "vpa_IC_ion_species_1" => OptionsDict("initialization_option" => "gaussian",
+                                                              "density_amplitude" => 1.0,
+                                                              "density_phase" => 0.0,
+                                                              "upar_amplitude" => 0.0,
+                                                              "upar_phase" => 0.0,
+                                                              "temperature_amplitude" => 0.0,
+                                                              "temperature_phase" => 0.0),
+                        "neutral_species_1" => OptionsDict("initial_density" => 1.0,
+                                                           "initial_temperature" => 0.3333333333333333),
+                        "z_IC_neutral_species_1" => OptionsDict("initialization_option" => "gaussian",
+                                                                "density_amplitude" => 0.001,
+                                                                "density_phase" => 0.0,
+                                                                "upar_amplitude" => 1.4142135623730951,
+                                                                "upar_phase" => 0.0,
+                                                                "temperature_amplitude" => 0.0,
+                                                                "temperature_phase" => 0.0),
+                        "vz_IC_neutral_species_1" => OptionsDict("initialization_option" => "gaussian",
+                                                                 "density_amplitude" => 1.0,
+                                                                 "density_phase" => 0.0,
+                                                                 "upar_amplitude" => 0.0,
+                                                                 "upar_phase" => 0.0,
+                                                                 "temperature_amplitude" => 0.0,
+                                                                 "temperature_phase" => 0.0),
+                        "output" => OptionsDict("run_name" => "recycling"),
+                        "evolve_moments" => OptionsDict("density" => false,
+                                                        "parallel_flow" => false,
+                                                        "pressure" => false),
+                        "reactions" => OptionsDict("charge_exchange_frequency" => 1.0606601717798214,
+                                                   "ionization_frequency" => 0.7071067811865476),
+                        "timestepping" => OptionsDict("nstep" => 10,
+                                                      "dt" => 4.0e-3,
+                                                      "nwrite" => 200,
+                                                      "split_operators" => false),
+                        "r" => OptionsDict("ngrid" => 1,
+                                           "nelement" => 1),
+                        "z" => OptionsDict("ngrid" => 9,
+                                           "nelement" => 8,
+                                           "bc" => "wall",
+                                           "discretization" => "chebyshev_pseudospectral"),
+                        "vpa" => OptionsDict("ngrid" => 10,
+                                             "nelement" => 15,
+                                             "L" => 25.455844122715714,
+                                             "bc" => "zero",
+                                             "discretization" => "chebyshev_pseudospectral",
+                                             "element_spacing_option" => "coarse_tails7.0710678118654755"),
+                        "vz" => OptionsDict("ngrid" => 10,
+                                            "nelement" => 15,
+                                            "L" => 25.455844122715714,
+                                            "bc" => "zero",
+                                            "discretization" => "chebyshev_pseudospectral",
+                                            "element_spacing_option" => "coarse_tails7.0710678118654755"),
+                        "ion_source_1" => OptionsDict("active" => true,
+                                                      "z_profile" => "gaussian",
+                                                      "z_width" => 0.125,
+                                                      "source_strength" => 2.8284271247461903,
+                                                      "source_T" => 2.0),
+                       )
+
+recycling_split1 = recursive_merge(recycling,
+                                   OptionsDict("output" => OptionsDict("run_name" => "recycling_split1"),
+                                               "evolve_moments" => OptionsDict("density" => true)))
+recycling_split2 = recursive_merge(recycling_split1,
+                                   OptionsDict("output" => OptionsDict("run_name" => "recycling_split2"),
+                                               "evolve_moments" => OptionsDict("parallel_flow" => true)))
+recycling_split3 = recursive_merge(recycling_split2,
+                                   OptionsDict("output" => OptionsDict("run_name" => "recycling_split3"),
+                                               "z" => OptionsDict("ngrid" => 5,
+                                                                  "nelement" => 32),
+                                               "vpa" => OptionsDict("nelement" => 31,
+                                                                    "L" => 31.17691453623979,
+                                                                    "element_spacing_option" => "coarse_tails8.660254037844386"),
+                                               "vz" => OptionsDict("nelement" => 31,
+                                                                   "L" => 31.17691453623979,
+                                                                   "element_spacing_option" => "coarse_tails8.660254037844386"),
+                                               "evolve_moments" => OptionsDict("pressure" => true),
+                                               "ion_numerical_dissipation" => OptionsDict("force_minimum_pdf_value" => 0.0),
+                                               "neutral_numerical_dissipation" => OptionsDict("force_minimum_pdf_value" => 0.0)
+                                              ))
+
+recycling_setup = recursive_merge(recycling,
+                                  OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+recycling_split1_setup = recursive_merge(recycling_split1,
+                                         OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+recycling_split2_setup = recursive_merge(recycling_split2,
+                                         OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+recycling_split3_setup = recursive_merge(recycling_split3,
+                                         OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
 
 # We might want to test the timestep accuracy from a restarted run, to avoid an initial
 # transient that might be badly behaved due to initial conditions that are not perfectly
@@ -216,35 +395,53 @@ function test_accuracy(input_dict, setup_input1=nothing, setup_input2=nothing;
 
     @testset "$method" for (method, expected_order) ∈ methods
         println("    - $method")
-        input_dict["timestepping"]["type"] = method
+        this_input_dict = deepcopy(input_dict)
+        this_input_dict["output"]["run_name"] *= method
+        this_input_dict["timestepping"]["type"] = method
         # Need to use fixed timestep size to check order of accuracy.
-        input_dict["timestepping"]["adaptive"] = false
+        this_input_dict["timestepping"]["adaptive"] = false
 
         error_rms, error_max, accuracy_order_rms, accuracy_order_max =
-            get_accuracy(input_dict, restart)
+            get_accuracy(this_input_dict, restart)
 
-        # If the first error is too small probably the errors are being limited by
-        # rounding errors, in which case we do not expect to find the errors reducing by
-        # the expected order of the method. Empirically, 1e-11 for rms and 2e-11 for max
-        # seem to be roughly the minimum error in these tests, so first error needs to be
-        # at least 2^expected_order times bigger to be able to measure the accuracy order.
-        if error_rms[1] > 1.0e-11 * 2.0^expected_order
-            @test isapprox(accuracy_order_rms, expected_order; atol)
+        if global_rank[] == 0
+            # If the first error is too small probably the errors are being limited by
+            # rounding errors, in which case we do not expect to find the errors reducing
+            # by the expected order of the method. Empirically, 1e-11 for rms and 2e-11
+            # for max seem to be roughly the minimum error in these tests, so first error
+            # needs to be at least 2^expected_order times bigger to be able to measure the
+            # accuracy order.
+            if error_rms[1] > 1.0e-11 * 2.0^expected_order
+                @test isapprox(accuracy_order_rms, expected_order; atol)
+            end
+            if error_max[1] > 2.0e-11 * 2.0^expected_order
+                @test isapprox(accuracy_order_max, expected_order; atol)
+            end
         end
-        if error_max[1] > 2.0e-11 * 2.0^expected_order
-            @test isapprox(accuracy_order_max, expected_order; atol)
-        end
+    end
+
+    if global_rank[] == 0
+        # Delete output directory to avoid using too much disk space
+        rm(realpath(test_output_directory); recursive=true)
     end
     return nothing
 end
 
 function runtests()
-    @testset "timestepper accuracy" begin
-        @testset "$(input_dict["output"]["run_name"])" for (input_dict, setup_input1, setup_input2, imex) ∈ [(sound_wave, nothing, nothing, false),
-                                                                                                             (sound_wave_split1, nothing, nothing, false),
-                                                                                                             (sound_wave_split2, nothing, nothing, false),
-                                                                                                             (sound_wave_split3, nothing, nothing, false),
-                                                                                                            ]
+    @testset "timestepper accuracy" verbose = use_verbose begin
+        @testset "$(input_dict["output"]["run_name"])" verbose = use_verbose for (input_dict, setup_input1, setup_input2, imex) ∈ [(sound_wave, nothing, nothing, false),
+                                                                                                                                   (sound_wave_split1, nothing, nothing, false),
+                                                                                                                                   (sound_wave_split2, nothing, nothing, false),
+                                                                                                                                   (sound_wave_split3, nothing, nothing, false),
+                                                                                                                                   (wall_bc, wall_bc_setup, nothing, false),
+                                                                                                                                   (wall_bc_split1, wall_bc_split1_setup, nothing, false),
+                                                                                                                                   (wall_bc_split2, wall_bc_split2_setup, nothing, false),
+                                                                                                                                   (wall_bc_split3, wall_bc_split3_setup, nothing, false),
+                                                                                                                                   (recycling, recycling_setup, nothing, false),
+                                                                                                                                   (recycling_split1, recycling_split1_setup, nothing, false),
+                                                                                                                                   (recycling_split2, recycling_split2_setup, nothing, false),
+                                                                                                                                   (recycling_split3, recycling_split3_setup, nothing, false),
+                                                                                                                                  ]
             println("  - $(input_dict["output"]["run_name"])")
             test_accuracy(input_dict, setup_input1, setup_input2; imex)
         end
