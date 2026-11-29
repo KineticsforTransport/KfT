@@ -126,13 +126,11 @@ function makie_post_process(run_dir::Union{String,Vector{String}},
     # Only plot electron stuff if some runs have electrons
     if any(ri !== nothing for ri ∈ run_info_moments)
         has_electrons = any(r.composition.electron_physics
-                            ∈ (braginskii_fluid, kinetic_electrons,
-                               kinetic_electrons_with_temperature_equation)
+                            ∈ (braginskii_fluid, kinetic_electrons)
                             for r in run_info_moments)
     else
         has_electrons = any(r.composition.electron_physics
-                            ∈ (braginskii_fluid, kinetic_electrons,
-                               kinetic_electrons_with_temperature_equation)
+                            ∈ (braginskii_fluid, kinetic_electrons)
                             for r in run_info_dfns)
     end
 
@@ -183,8 +181,7 @@ function makie_post_process(run_dir::Union{String,Vector{String}},
     end
 
     timestep_diagnostics(run_info, run_info_dfns; plot_prefix=plot_prefix)
-    if any((ri.composition.electron_physics ∈ (kinetic_electrons,
-                                               kinetic_electrons_with_temperature_equation)
+    if any((ri.composition.electron_physics === kinetic_electrons
             && ri.t_input["kinetic_electron_solver"] != implicit_steady_state) for ri ∈ run_info)
         timestep_diagnostics(run_info, run_info_dfns; plot_prefix=plot_prefix, electron=true)
     end

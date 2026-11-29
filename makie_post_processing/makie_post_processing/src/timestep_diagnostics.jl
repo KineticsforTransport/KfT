@@ -118,15 +118,13 @@ function timestep_diagnostics(run_info, run_info_dfns; plot_prefix=nothing, it=n
                                 ax=ax_failures)
                     end
                     if electron || ri.composition.electron_physics ∈ (braginskii_fluid,
-                                                                      kinetic_electrons,
-                                                                      kinetic_electrons_with_temperature_equation)
+                                                                      kinetic_electrons)
                         # Electron parallel pressure failure counter
                         counter += 1
                         plot_1d(time, @view failure_caused_by_per_output[counter,:];
                                 linestyle=:dash, label=prefix * "failures caused by p_electron",
                                 ax=ax_failures)
-                        if !electron && ri.composition.electron_physics ∈ (kinetic_electrons,
-                                                                           kinetic_electrons_with_temperature_equation)
+                        if !electron && ri.composition.electron_physics === kinetic_electrons
                             # Kinetic electron nonlinear solver failure
                             counter += 1
                             plot_1d(time, @view failure_caused_by_per_output[counter,:];
@@ -168,8 +166,7 @@ function timestep_diagnostics(run_info, run_info_dfns; plot_prefix=nothing, it=n
                                     linestyle=:dot,
                                     label=prefix * "nonlinear iteration convergence failure", ax=ax_failures)
                         end
-                        if ri.composition.electron_physics ∈ (kinetic_electrons,
-                                                              kinetic_electrons_with_temperature_equation)
+                        if ri.composition.electron_physics === kinetic_electrons
                             # Kinetic electron iteration failed to converge
                             counter += 1
                             plot_1d(time, @view failure_caused_by_per_output[counter,:];
@@ -428,8 +425,7 @@ function timestep_diagnostics(run_info, run_info_dfns; plot_prefix=nothing, it=n
                                 linestyle=:dash)
                     end
                     if electron || ri.composition.electron_physics ∈ (braginskii_fluid,
-                                                                      kinetic_electrons,
-                                                                      kinetic_electrons_with_temperature_equation)
+                                                                      kinetic_electrons)
                         counter += 1
                         plot_1d(time, @view limit_caused_by_per_output[counter,:];
                                 label=prefix * "electron ppar RK accuracy", ax=ax,
@@ -615,8 +611,7 @@ function timestep_diagnostics(run_info, run_info_dfns; plot_prefix=nothing, it=n
                     time = ri.time
                 end
 
-                if ri.composition.electron_physics ∈ (kinetic_electrons,
-                                                      kinetic_electrons_with_temperature_equation)
+                if ri.composition.electron_physics === kinetic_electrons
                     has_electron_solve = true
                     electron_steps_per_ion_step =
                         get_variable(ri, "electron_steps_per_ion_step";
@@ -701,8 +696,7 @@ function timestep_diagnostics(run_info, run_info_dfns; plot_prefix=nothing, it=n
                                                     :rightspinevisible=>false))
                 end
             end
-            if electron || any(ri.composition.electron_physics ∈ (kinetic_electrons,
-                                                                  kinetic_electrons_with_temperature_equation)
+            if electron || any(ri.composition.electron_physics === kinetic_electrons
                                for ri ∈ run_info)
                 data = get_variable(run_info, "CFL_electron_z")
                 datamin = NaNMath.minimum(collect(NaNMath.minimum(d) for d ∈ data))
