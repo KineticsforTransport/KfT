@@ -87,6 +87,7 @@ wall_bc = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
                                                    "electron_physics" => "boltzmann_electron_response",
                                                    "T_e" => 0.2,
                                                    "T_wall" => 0.1),
+                      "krook_collisions" => OptionsDict("use_krook" => true),
                       "ion_species_1" => OptionsDict("initial_density" => 1.0,
                                                      "initial_temperature" => 0.3333333333333333),
                       "z_IC_ion_species_1" => OptionsDict("initialization_option" => "gaussian",
@@ -108,25 +109,25 @@ wall_bc = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
                                                       "parallel_flow" => false,
                                                       "pressure" => false),
                       "timestepping" => OptionsDict("nstep" => 10,
-                                                    "dt" => 1.0e-3,
-                                                    "nwrite" => 200,
+                                                    "dt" => 2.0e-4,
+                                                    "nwrite" => 1000,
                                                     "split_operators" => false),
                       "r" => OptionsDict("ngrid" => 1,
                                          "nelement" => 1),
-                      "z" => OptionsDict("ngrid" => 9,
-                                         "nelement" => 8,
+                      "z" => OptionsDict("ngrid" => 5,
+                                         "nelement" => 16,
                                          "bc" => "wall",
                                          "discretization" => "chebyshev_pseudospectral"),
-                      "vpa" => OptionsDict("ngrid" => 10,
-                                           "nelement" => 15,
-                                           "L" => 25.455844122715714,
+                      "vpa" => OptionsDict("ngrid" => 5,
+                                           "nelement" => 63,
+                                           "L" => 20.0,
                                            "bc" => "zero",
                                            "discretization" => "chebyshev_pseudospectral",
-                                           "element_spacing_option" => "coarse_tails7.0710678118654755"),
+                                           "element_spacing_option" => "coarse_tails4"),
                       "ion_source_1" => OptionsDict("active" => true,
                                                     "z_profile" => "gaussian",
                                                     "z_width" => 0.125,
-                                                    "source_strength" => 2.8284271247461903,
+                                                    "source_strength" => 4.0,
                                                     "source_T" => 2.0),
                      )
 
@@ -138,27 +139,18 @@ wall_bc_split2 = recursive_merge(wall_bc_split1,
                                              "evolve_moments" => OptionsDict("parallel_flow" => true)))
 wall_bc_split3 = recursive_merge(wall_bc_split2,
                                  OptionsDict("output" => OptionsDict("run_name" => "wall_bc_split3"),
-                                             "z" => OptionsDict("ngrid" => 5,
-                                                                "nelement" => 32),
-                                             "vpa" => OptionsDict("nelement" => 31,
-                                                                  "L" => 31.17691453623979,
-                                                                  "element_spacing_option" => "coarse_tails8.660254037844386"),
-                                             "vz" => OptionsDict("nelement" => 31,
-                                                                 "L" => 31.17691453623979,
-                                                                 "element_spacing_option" => "coarse_tails8.660254037844386"),
                                              "evolve_moments" => OptionsDict("pressure" => true),
                                              "ion_numerical_dissipation" => OptionsDict("force_minimum_pdf_value" => 0.0),
-                                             "neutral_numerical_dissipation" => OptionsDict("force_minimum_pdf_value" => 0.0)
                                             ))
 
 wall_bc_setup = recursive_merge(wall_bc,
-                                OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+                                OptionsDict("timestepping" => OptionsDict("nstep" => wall_bc["timestepping"]["nwrite"])))
 wall_bc_split1_setup = recursive_merge(wall_bc_split1,
-                                       OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+                                       OptionsDict("timestepping" => OptionsDict("nstep" => wall_bc["timestepping"]["nwrite"])))
 wall_bc_split2_setup = recursive_merge(wall_bc_split2,
-                                       OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+                                       OptionsDict("timestepping" => OptionsDict("nstep" => wall_bc["timestepping"]["nwrite"])))
 wall_bc_split3_setup = recursive_merge(wall_bc_split3,
-                                       OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+                                       OptionsDict("timestepping" => OptionsDict("nstep" => wall_bc["timestepping"]["nwrite"])))
 
 recycling = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
                                                      "n_neutral_species" => 1,
