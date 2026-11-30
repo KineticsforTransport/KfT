@@ -2700,6 +2700,13 @@ update velocity moments that are calculable from the evolved neutral pdf
                        moments.neutral.uz, new_scratch.p_neutral, moments.neutral.vth,
                        new_scratch.pdf_neutral, vz, vr, vzeta, z, r, composition,
                        moments.evolve_density, moments.evolve_n_upar, moments.evolve_p)
+
+    # update the parallel heat flux
+    update_neutral_qz!(moments.neutral.qz, new_scratch.density_neutral,
+                       moments.neutral.uz, moments.neutral.vth, new_scratch.pdf_neutral,
+                       vz, vr, vzeta, z, r, composition, moments.evolve_density,
+                       moments.evolve_n_upar, moments.evolve_p)
+
     return nothing
 end
 

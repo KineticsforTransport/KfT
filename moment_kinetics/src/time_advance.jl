@@ -3003,12 +3003,6 @@ moments and moment derivatives
         update_derived_moments_neutral!(this_scratch, moments, vz, vr, vzeta, z, r,
                                         composition)
 
-        # update the parallel heat flux
-        update_neutral_qz!(moments.neutral.qz, this_scratch.density_neutral,
-                           moments.neutral.uz, moments.neutral.vth,
-                           this_scratch.pdf_neutral, vz, vr, vzeta, z, r, composition,
-                           moments.evolve_density, moments.evolve_n_upar, moments.evolve_p)
-
         calculate_neutral_moment_derivatives!(moments, this_scratch, scratch_dummy, z,
                                               z_spectral,
                                               num_diss_params.neutral.moment_dissipation_coefficient)
