@@ -204,9 +204,8 @@ recycling = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
                         "reactions" => OptionsDict("charge_exchange_frequency" => 1.0606601717798214,
                                                    "ionization_frequency" => 0.7071067811865476),
                         "timestepping" => OptionsDict("nstep" => 10,
-                                                      "dt" => 4.0e-3,
-                                                      "nwrite" => 200,
-                                                      "split_operators" => false),
+                                                      "dt" => 1.0e-3,
+                                                      "nwrite" => 200),
                         "r" => OptionsDict("ngrid" => 1,
                                            "nelement" => 1),
                         "z" => OptionsDict("ngrid" => 9,
@@ -237,20 +236,25 @@ recycling_split1 = recursive_merge(recycling,
                                                "evolve_moments" => OptionsDict("density" => true)))
 recycling_split2 = recursive_merge(recycling_split1,
                                    OptionsDict("output" => OptionsDict("run_name" => "recycling_split2"),
-                                               "evolve_moments" => OptionsDict("parallel_flow" => true)))
-recycling_split3 = recursive_merge(recycling_split2,
-                                   OptionsDict("output" => OptionsDict("run_name" => "recycling_split3"),
                                                "z" => OptionsDict("ngrid" => 5,
                                                                   "nelement" => 32),
                                                "vpa" => OptionsDict("nelement" => 31,
-                                                                    "L" => 31.17691453623979,
-                                                                    "element_spacing_option" => "coarse_tails8.660254037844386"),
+                                                                    "ngrid" => 6),
                                                "vz" => OptionsDict("nelement" => 31,
-                                                                   "L" => 31.17691453623979,
-                                                                   "element_spacing_option" => "coarse_tails8.660254037844386"),
-                                               "evolve_moments" => OptionsDict("pressure" => true),
+                                                                    "ngrid" => 6),
+                                               "evolve_moments" => OptionsDict("parallel_flow" => true),
+                                               "timestepping" => OptionsDict("dt" => 1.0e-5,
+                                                                             "nwrite" => 20000),
                                                "ion_numerical_dissipation" => OptionsDict("force_minimum_pdf_value" => 0.0),
                                                "neutral_numerical_dissipation" => OptionsDict("force_minimum_pdf_value" => 0.0)
+                                              ))
+recycling_split3 = recursive_merge(recycling_split2,
+                                   OptionsDict("output" => OptionsDict("run_name" => "recycling_split3"),
+                                               "vpa" => OptionsDict("L" => 31.17691453623979,
+                                                                    "element_spacing_option" => "coarse_tails8.660254037844386"),
+                                               "vz" => OptionsDict("L" => 31.17691453623979,
+                                                                   "element_spacing_option" => "coarse_tails8.660254037844386"),
+                                               "evolve_moments" => OptionsDict("pressure" => true),
                                               ))
 
 recycling_setup = recursive_merge(recycling,
@@ -412,10 +416,11 @@ function test_accuracy(input_dict, setup_input1=nothing, setup_input2=nothing;
         if global_rank[] == 0
             # If the first error is too small probably the errors are being limited by
             # rounding errors, in which case we do not expect to find the errors reducing
-            # by the expected order of the method. Empirically, 1e-11 for rms and 2e-11
-            # for max seem to be roughly the minimum error in these tests, so first error
-            # needs to be at least 2^expected_order times bigger to be able to measure the
-            # accuracy order.
+            # by the expected order of the method. Empirically determined accuracy_floor
+            # (depends on many things including dt...) for rms and 4*accuracy_floor for
+            # max used as the minimum error in these tests, so first error needs to be at
+            # least 2^expected_order times bigger to be able to measure the accuracy
+            # order.
             if error_rms[1] > accuracy_floor * 2.0^expected_order
                 @test isapprox(accuracy_order_rms, expected_order; atol)
             end
@@ -443,10 +448,10 @@ function runtests()
                                                                               (wall_bc_split1, wall_bc_split1_setup, nothing, false, 5.0e-11),
                                                                               (wall_bc_split2, wall_bc_split2_setup, nothing, false, 5.0e-12),
                                                                               (wall_bc_split3, wall_bc_split3_setup, nothing, false, 5.0e-12),
-                                                                              (recycling, recycling_setup, nothing, false),
-                                                                              (recycling_split1, recycling_split1_setup, nothing, false),
-                                                                              (recycling_split2, recycling_split2_setup, nothing, false),
-                                                                              (recycling_split3, recycling_split3_setup, nothing, false),
+                                                                              (recycling, recycling_setup, nothing, false, 1.0e-11),
+                                                                              (recycling_split1, recycling_split1_setup, nothing, false, 1.0e-11),
+                                                                              (recycling_split2, recycling_split2_setup, nothing, false, 5.0e-14),
+                                                                              (recycling_split3, recycling_split3_setup, nothing, false, 2.0e-14),
                                                                              ]
             println("  - $(input_dict["output"]["run_name"])")
             test_accuracy(input_dict, setup_input1, setup_input2; imex, accuracy_floor)
