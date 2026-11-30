@@ -3002,11 +3002,6 @@ moments and moment derivatives
         # update remaining velocity moments that are calculable from the evolved pdf
         update_derived_moments_neutral!(this_scratch, moments, vz, vr, vzeta, z, r,
                                         composition)
-        # update the thermal speed
-        @begin_sn_r_z_region()
-        @loop_sn_r_z isn ir iz begin
-            moments.neutral.vth[iz,ir,isn] = sqrt(2.0*this_scratch.p_neutral[iz,ir,isn]/this_scratch.density_neutral[iz,ir,isn])
-        end
 
         # update the parallel heat flux
         update_neutral_qz!(moments.neutral.qz, this_scratch.density_neutral,
