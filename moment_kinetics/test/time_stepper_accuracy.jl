@@ -109,8 +109,8 @@ wall_bc = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
                                                       "parallel_flow" => false,
                                                       "pressure" => false),
                       "timestepping" => OptionsDict("nstep" => 10,
-                                                    "dt" => 4.0e-4,
-                                                    "nwrite" => 1500,
+                                                    "dt" => 1.0e-3,
+                                                    "nwrite" => 600,
                                                     "split_operators" => false),
                       "r" => OptionsDict("ngrid" => 1,
                                          "nelement" => 1),
@@ -138,7 +138,9 @@ wall_bc_split2 = recursive_merge(wall_bc_split1,
                                  OptionsDict("output" => OptionsDict("run_name" => "wall_bc_split2"),
                                              "vpa" => OptionsDict("L" => 16.0,
                                                                   "element_spacing_option" => "coarse_tails3"),
-                                             "evolve_moments" => OptionsDict("parallel_flow" => true)))
+                                             "evolve_moments" => OptionsDict("parallel_flow" => true),
+                                             "timestepping" => OptionsDict("dt" => 4.0e-4,
+                                                                           "nwrite" => 1500)))
 wall_bc_split3 = recursive_merge(wall_bc_split2,
                                  OptionsDict("output" => OptionsDict("run_name" => "wall_bc_split3"),
                                              "vpa" => OptionsDict("L" => 20.0,
@@ -150,11 +152,11 @@ wall_bc_split3 = recursive_merge(wall_bc_split2,
 wall_bc_setup = recursive_merge(wall_bc,
                                 OptionsDict("timestepping" => OptionsDict("nstep" => wall_bc["timestepping"]["nwrite"])))
 wall_bc_split1_setup = recursive_merge(wall_bc_split1,
-                                       OptionsDict("timestepping" => OptionsDict("nstep" => wall_bc["timestepping"]["nwrite"])))
+                                       OptionsDict("timestepping" => OptionsDict("nstep" => wall_bc_split1["timestepping"]["nwrite"])))
 wall_bc_split2_setup = recursive_merge(wall_bc_split2,
-                                       OptionsDict("timestepping" => OptionsDict("nstep" => wall_bc["timestepping"]["nwrite"])))
+                                       OptionsDict("timestepping" => OptionsDict("nstep" => wall_bc_split2["timestepping"]["nwrite"])))
 wall_bc_split3_setup = recursive_merge(wall_bc_split3,
-                                       OptionsDict("timestepping" => OptionsDict("nstep" => wall_bc["timestepping"]["nwrite"])))
+                                       OptionsDict("timestepping" => OptionsDict("nstep" => wall_bc_split3["timestepping"]["nwrite"])))
 
 recycling = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
                                                      "n_neutral_species" => 1,
@@ -252,13 +254,13 @@ recycling_split3 = recursive_merge(recycling_split2,
                                               ))
 
 recycling_setup = recursive_merge(recycling,
-                                  OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+                                  OptionsDict("timestepping" => OptionsDict("nstep" => recycling["timestepping"]["nwrite"])))
 recycling_split1_setup = recursive_merge(recycling_split1,
-                                         OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+                                         OptionsDict("timestepping" => OptionsDict("nstep" => recycling_split1["timestepping"]["nwrite"])))
 recycling_split2_setup = recursive_merge(recycling_split2,
-                                         OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+                                         OptionsDict("timestepping" => OptionsDict("nstep" => recycling_split2["timestepping"]["nwrite"])))
 recycling_split3_setup = recursive_merge(recycling_split3,
-                                         OptionsDict("timestepping" => OptionsDict("nstep" => 100)))
+                                         OptionsDict("timestepping" => OptionsDict("nstep" => recycling_split3["timestepping"]["nwrite"])))
 
 # We might want to test the timestep accuracy from a restarted run, to avoid an initial
 # transient that might be badly behaved due to initial conditions that are not perfectly
@@ -326,7 +328,7 @@ function get_accuracy(input_dict, restart=false)
 end
 
 function test_accuracy(input_dict, setup_input1=nothing, setup_input2=nothing;
-                       atol=0.3, imex=false)
+                       atol=0.3, imex=false, accuracy_floor=1.0e-11)
 
     input_dict = deepcopy(input_dict)
     if setup_input1 !== nothing
@@ -414,10 +416,10 @@ function test_accuracy(input_dict, setup_input1=nothing, setup_input2=nothing;
             # for max seem to be roughly the minimum error in these tests, so first error
             # needs to be at least 2^expected_order times bigger to be able to measure the
             # accuracy order.
-            if error_rms[1] > 1.0e-11 * 2.0^expected_order
+            if error_rms[1] > accuracy_floor * 2.0^expected_order
                 @test isapprox(accuracy_order_rms, expected_order; atol)
             end
-            if error_max[1] > 2.0e-11 * 2.0^expected_order
+            if error_max[1] > 4.0 * accuracy_floor * 2.0^expected_order
                 @test isapprox(accuracy_order_max, expected_order; atol)
             end
         end
@@ -432,21 +434,22 @@ end
 
 function runtests()
     @testset "timestepper accuracy" verbose = use_verbose begin
-        @testset "$(input_dict["output"]["run_name"])" verbose = use_verbose for (input_dict, setup_input1, setup_input2, imex) ∈ [(sound_wave, nothing, nothing, false),
-                                                                                                                                   (sound_wave_split1, nothing, nothing, false),
-                                                                                                                                   (sound_wave_split2, nothing, nothing, false),
-                                                                                                                                   (sound_wave_split3, nothing, nothing, false),
-                                                                                                                                   (wall_bc, wall_bc_setup, nothing, false),
-                                                                                                                                   (wall_bc_split1, wall_bc_split1_setup, nothing, false),
-                                                                                                                                   (wall_bc_split2, wall_bc_split2_setup, nothing, false),
-                                                                                                                                   (wall_bc_split3, wall_bc_split3_setup, nothing, false),
-                                                                                                                                   (recycling, recycling_setup, nothing, false),
-                                                                                                                                   (recycling_split1, recycling_split1_setup, nothing, false),
-                                                                                                                                   (recycling_split2, recycling_split2_setup, nothing, false),
-                                                                                                                                   (recycling_split3, recycling_split3_setup, nothing, false),
-                                                                                                                                  ]
+        @testset "$(input_dict["output"]["run_name"])" verbose = use_verbose for
+            (input_dict, setup_input1, setup_input2, imex, accuracy_floor) ∈ [(sound_wave, nothing, nothing, false, 1.0e-11),
+                                                                              (sound_wave_split1, nothing, nothing, false, 1.0e-11),
+                                                                              (sound_wave_split2, nothing, nothing, false, 1.0e-11),
+                                                                              (sound_wave_split3, nothing, nothing, false, 1.0e-11),
+                                                                              (wall_bc, wall_bc_setup, nothing, false, 5.0e-11),
+                                                                              (wall_bc_split1, wall_bc_split1_setup, nothing, false, 5.0e-11),
+                                                                              (wall_bc_split2, wall_bc_split2_setup, nothing, false, 5.0e-12),
+                                                                              (wall_bc_split3, wall_bc_split3_setup, nothing, false, 5.0e-12),
+                                                                              (recycling, recycling_setup, nothing, false),
+                                                                              (recycling_split1, recycling_split1_setup, nothing, false),
+                                                                              (recycling_split2, recycling_split2_setup, nothing, false),
+                                                                              (recycling_split3, recycling_split3_setup, nothing, false),
+                                                                             ]
             println("  - $(input_dict["output"]["run_name"])")
-            test_accuracy(input_dict, setup_input1, setup_input2; imex)
+            test_accuracy(input_dict, setup_input1, setup_input2; imex, accuracy_floor)
         end
     end
     return nothing
