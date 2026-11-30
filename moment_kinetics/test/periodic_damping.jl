@@ -96,7 +96,7 @@ test_input = OptionsDict(
      "converged_residual_value" => 1.0e-7,
      "nstep" => 1000,
      "steady_state_residual" => true,
-     "dt" => 0.05,
+     "dt" => 0.02,
      "nwrite" => 500,
      "type" => "SSPRK4",
      "nwrite_dfns" => 500,
@@ -107,14 +107,16 @@ test_input = OptionsDict(
 test_input_2 = recursive_merge(test_input,
                                OptionsDict(
  "timestepping" => OptionsDict(
-     "nstep" => 20000
+     "nstep" => 10000,
+     "nwrite" => 5000,
+     "nwrite_dfns" => 5000
     )
 ))
 # Here choose the names for each test
 test_input = recursive_merge(test_input,
-                               OptionsDict("output" => OptionsDict("run_name" => "periodic damping Ti200 ui1")))
+                               OptionsDict("output" => OptionsDict("run_name" => "periodic_damping_Ti700_lowres_3")))
 test_input_2 = recursive_merge(test_input_2,
-                               OptionsDict("output" => OptionsDict("run_name" => "periodic damping Ti200 ui1 long")))
+                               OptionsDict("output" => OptionsDict("run_name" => "periodic_damping_Ti700_lowres_3_long_smalldt")))
 
 """
 Run a test for a single set of parameters
@@ -189,12 +191,12 @@ function runtests()
         @testset "periodic damping Ti200 ui1" begin
             test_input["output"]["base_directory"] = test_output_directory
             run_test(test_input,
-                     [5.5967425601246763, 5.5733906807391369, 5.5758764911275422, 5.5902552462771027, 5.6195252272608514, 5.6519102196310484, 5.6721369662252279, 5.6830923143176744, 5.6781836395621452, 5.6513867257101076, 5.6212679365027265])
+                     [5.5600750110234989, 5.5327117838201518, 5.5453704663139796, 5.574417115120939, 5.6240850416649808, 5.673460707700392, 5.7013140241623299, 5.7131264461280855, 5.6973096744562932, 5.6478881357527424, 5.597662051815699])
         end
         @long @testset "periodic damping Ti200 ui1 long" begin
             test_input_2["output"]["base_directory"] = test_output_directory
             run_test(test_input_2,
-                     [5.6339341024924643, 5.6339641381816268, 5.6337935534545158, 5.6332241283533602, 5.6319534019682509, 5.631111868493651, 5.6313405087209114, 5.6321743325228395, 5.633403127813235, 5.6339186669518444, 5.6339801557723295])
+                     [5.6334392537067908, 5.6304880996728857, 5.6294316970437634, 5.6290021391188176, 5.6293591289770113, 5.631223884597329, 5.633626837623595, 5.636088376906411, 5.6380217557627397, 5.6374803528410951, 5.635556055948074])
         end
     end
     if global_rank[] == 0
