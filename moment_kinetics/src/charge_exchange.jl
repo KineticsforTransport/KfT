@@ -129,7 +129,7 @@ function charge_exchange_collisions_single_species!(f_out, pdf_in, pdf_other,
             # in terms of the wpahat_{s'} coordinate:
             # (wpahat_{s'})_j = ((wpahat_{s})_j * vth_{s} + upar_{s} - upar_{s'}) / vth_{s'}
             new_grid = @. vpa.scratch = (vpa.grid * vth[iz,ir] + upar[iz,ir] - upar_other[iz,ir]) / vth_other[iz,ir]
-        elseif !moments.evolve_n_upar
+        elseif !moments.evolve_n_upar && moments.evolve_p
             # if evolve_p = true and evolve_n_upar = false, vpa coordinate is
             # vpahat_s = vpa/vth_s;
             # we have f_{s'}(vpahat_{s'}) = f_{s'}(vpahat_s * vth_s / vth_{s'});
@@ -137,7 +137,7 @@ function charge_exchange_collisions_single_species!(f_out, pdf_in, pdf_other,
             # in terms of the vpahat_{s'} coordinate:
             # (vpahat_s)_j = (vpahat_{s'})_j * vth_{s'} / vth_{s}
             new_grid = @. vpa.scratch = vpa.grid / vth_ratio
-        elseif !moments.evolve_p
+        elseif moments.evolve_n_upar && !moments.evolve_p
             # if evolve_p = false and evolve_n_upar = true, vpa coordinate is
             # wpa_s = vpa-upar_s;
             # we have f_{s'}(wpa_{s'}) = f_{s'}((wpa_s + upar_s - upar_{s'};
@@ -146,8 +146,8 @@ function charge_exchange_collisions_single_species!(f_out, pdf_in, pdf_other,
             # (wpa_s)_j = (wpa_{s'})_j + upar_{s'} - upar_{s}
             new_grid = @. vpa.scratch = vpa.grid + upar[iz,ir] - upar_other[iz,ir]
         else
-            # Interpolate even when using 'drift-kinetic' mode, so that vpa and vz
-            # coordinates can be different.
+            # Only evolving density, vpa coordinate is vpa.
+            # Interpolate anyway, so that vpa and vz coordinates can be different.
             new_grid = vpa.grid
         end
         # interpolate to new_grid and return interpolated values in vpa.scratch2

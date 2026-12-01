@@ -53,7 +53,7 @@ using ..timer_utils
                 # in terms of the wpahat_{s'} coordinate:
                 # (wpahat_{s'})_j = ((wpahat_{s})_j * vth_{s} + upar_{s} - upar_{s'}) / vth_{s'}
                 new_grid = @. vpa.scratch = (vpa.grid * moments.ion.vth[iz,ir,is] + moments.ion.upar[iz,ir,is] - moments.neutral.uz[iz,ir,isn]) / moments.neutral.vth[iz,ir,isn]
-            elseif !moments.evolve_n_upar
+            elseif !moments.evolve_n_upar && moments.evolve_p
                 # if evolve_ppar = true and evolve_n_upar = false, vpa coordinate is
                 # vpahat_s = vpa/vth_s;
                 # we have f_{s'}(vpahat_{s'}) = f_{s'}(vpahat_s * vth_s / vth_{s'});
@@ -61,7 +61,7 @@ using ..timer_utils
                 # in terms of the vpahat_{s'} coordinate:
                 # (vpahat_s)_j = (vpahat_{s'})_j * vth_{s'} / vth_{s}
                 new_grid = @. vpa.scratch = vpa.grid / vth_ratio
-            elseif !moments.evolve_p
+            elseif moments.evolve_n_upar && !moments.evolve_p
                 # if evolve_ppar = false and evolve_n_upar = true, vpa coordinate is
                 # wpa_s = vpa-upar_s;
                 # we have f_{s'}(wpa_{s'}) = f_{s'}((wpa_s + upar_s - upar_{s'};
@@ -70,11 +70,11 @@ using ..timer_utils
                 # (wpa_s)_j = (wpa_{s'})_j + upar_{s'} - upar_{s}
                 new_grid = @. vpa.scratch = vpa.grid + moments.ion.upar[iz,ir,is] - moments.neutral.uz[iz,ir,isn]
             else
+                # Only evolving density, vpa coordinate is vpa.
                 new_grid = vpa.grid
             end
-            # interpolate to the new grid (passed in as vpa.scratch)
-            # and return interpolated values in vpa.scratch2
-            @views interpolate_to_grid_vpa!(vpa.scratch2, vpa.scratch, fvec_in.pdf_neutral[:,1,1,iz,ir,isn], vz, vz_spectral)
+            # interpolate to new_grid and return interpolated values in vpa.scratch2
+            @views interpolate_to_grid_vpa!(vpa.scratch2, new_grid, fvec_in.pdf_neutral[:,1,1,iz,ir,isn], vz, vz_spectral)
             ionization = collisions.reactions.ionization_frequency
             @loop_vpa ivpa begin
                 f_out[ivpa,1,iz,ir,is] +=
