@@ -129,7 +129,7 @@ function charge_exchange_collisions_single_species!(f_out, pdf_in, pdf_other,
             # in terms of the wpahat_{s'} coordinate:
             # (wpahat_{s'})_j = ((wpahat_{s})_j * vth_{s} + upar_{s} - upar_{s'}) / vth_{s'}
             new_grid = @. vpa.scratch = (vpa.grid * vth[iz,ir] + upar[iz,ir] - upar_other[iz,ir]) / vth_other[iz,ir]
-        elseif !moments.evolve_n_upar
+        elseif !moments.evolve_n_upar && moments.evolve_p
             # if evolve_p = true and evolve_n_upar = false, vpa coordinate is
             # vpahat_s = vpa/vth_s;
             # we have f_{s'}(vpahat_{s'}) = f_{s'}(vpahat_s * vth_s / vth_{s'});
@@ -137,7 +137,7 @@ function charge_exchange_collisions_single_species!(f_out, pdf_in, pdf_other,
             # in terms of the vpahat_{s'} coordinate:
             # (vpahat_s)_j = (vpahat_{s'})_j * vth_{s'} / vth_{s}
             new_grid = @. vpa.scratch = vpa.grid / vth_ratio
-        elseif !moments.evolve_p
+        elseif moments.evolve_n_upar && !moments.evolve_p
             # if evolve_p = false and evolve_n_upar = true, vpa coordinate is
             # wpa_s = vpa-upar_s;
             # we have f_{s'}(wpa_{s'}) = f_{s'}((wpa_s + upar_s - upar_{s'};
@@ -146,8 +146,8 @@ function charge_exchange_collisions_single_species!(f_out, pdf_in, pdf_other,
             # (wpa_s)_j = (wpa_{s'})_j + upar_{s'} - upar_{s}
             new_grid = @. vpa.scratch = vpa.grid + upar[iz,ir] - upar_other[iz,ir]
         else
-            # Interpolate even when using 'drift-kinetic' mode, so that vpa and vz
-            # coordinates can be different.
+            # Only evolving density, vpa coordinate is vpa.
+            # Interpolate anyway, so that vpa and vz coordinates can be different.
             new_grid = vpa.grid
         end
         # interpolate to new_grid and return interpolated values in vpa.scratch2
@@ -168,8 +168,8 @@ function charge_exchange_collisions_single_species!(f_out, pdf_in, pdf_other,
 end
 
 @timeit global_timer ion_charge_exchange_collisions_3V!(
-                         f_out, f_neutral_gav_in, fvec_in, composition, vz, vr, vzeta,
-                         vpa, vperp, z, r, charge_exchange_frequency, dt) = begin
+                         f_out, f_neutral_gav_in, fvec_in, moments, composition, vz, vr,
+                         vzeta, vpa, vperp, z, r, charge_exchange_frequency, dt) = begin
     # This routine assumes a 3V model with:
     @debug_consistency_checks vpa.n == size(f_out,1) || throw(BoundsError(f_out))
     @debug_consistency_checks vperp.n == size(f_out,2) || throw(BoundsError(f_out))
@@ -181,6 +181,10 @@ end
     @debug_consistency_checks z.n == size(f_neutral_gav_in,3) || throw(BoundsError(f_neutral_gav_in))
     @debug_consistency_checks r.n == size(f_neutral_gav_in,4) || throw(BoundsError(f_neutral_gav_in))
     @debug_consistency_checks composition.n_neutral_species == size(f_neutral_gav_in,5) || throw(BoundsError(f_neutral_gav_in))
+
+    if moments.evolve_density || moments.evolve_n_upar || moments.evolve_p
+        error("moment-kinetic simulations not supported yet in neutral_ionization_collisions_3V!()")
+    end
 
     @begin_s_r_z_vperp_vpa_region()
     @loop_s_r_z_vperp_vpa is ir iz ivperp ivpa begin
@@ -197,8 +201,9 @@ end
 end
 
 @timeit global_timer neutral_charge_exchange_collisions_3V!(
-                         f_neutral_out, f_ion_vrvzvzeta_in, fvec_in, composition, vz, vr,
-                         vzeta, vpa, vperp, z, r, charge_exchange_frequency, dt) = begin
+                         f_neutral_out, f_ion_vrvzvzeta_in, fvec_in, moments, composition,
+                         vz, vr, vzeta, vpa, vperp, z, r, charge_exchange_frequency,
+                         dt) = begin
     # This routine assumes a 3V model with:
     @debug_consistency_checks vz.n == size(f_neutral_out,1) || throw(BoundsError(f_neutral_out))
     @debug_consistency_checks vr.n == size(f_neutral_out,2) || throw(BoundsError(f_neutral_out))
@@ -212,6 +217,10 @@ end
     @debug_consistency_checks z.n == size(f_ion_vrvzvzeta_in,4) || throw(BoundsError(f_ion_vrvzvzeta_in))
     @debug_consistency_checks r.n == size(f_ion_vrvzvzeta_in,5) || throw(BoundsError(f_ion_vrvzvzeta_in))
     @debug_consistency_checks composition.n_neutral_species == size(f_ion_vrvzvzeta_in,6) || throw(BoundsError(f_ion_vrvzvzeta_in))
+
+    if moments.evolve_density || moments.evolve_n_upar || moments.evolve_p
+        error("moment-kinetic simulations not supported yet in neutral_charge_exchange_collisions_3V!()")
+    end
 
     @begin_sn_r_z_vzeta_vr_vz_region()
     @loop_sn_r_z_vzeta_vr_vz isn ir iz ivzeta ivr ivz begin

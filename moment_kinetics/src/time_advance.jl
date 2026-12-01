@@ -4080,9 +4080,10 @@ implementation), a call needs to be made with `dt` scaled by some coefficient.
                                             vpa_spectral, vz_spectral, dt)
             write_debug_IO("ion_charge_exchange_collisions_1V!")
         elseif advance.ion_cx_collisions
-            ion_charge_exchange_collisions_3V!(fvec_out.pdf, pdf.ion.buffer, fvec_in,
-                                            composition, vz, vr, vzeta, vpa, vperp, z, r,
-                                            collisions.reactions.charge_exchange_frequency, dt)
+            ion_charge_exchange_collisions_3V!(
+                fvec_out.pdf, pdf.ion.buffer, fvec_in, moments, composition, vz, vr,
+                vzeta, vpa, vperp, z, r, collisions.reactions.charge_exchange_frequency,
+                dt)
             write_debug_IO("ion_charge_exchange_collisions_3V!")
         end
         if advance.neutral_cx_collisions_1V
@@ -4092,10 +4093,10 @@ implementation), a call needs to be made with `dt` scaled by some coefficient.
                                                 vz_spectral, dt)
             write_debug_IO("neutral_charge_exchange_collisions_1V!")
         elseif advance.neutral_cx_collisions
-            neutral_charge_exchange_collisions_3V!(fvec_out.pdf_neutral, pdf.neutral.buffer,
-                                                fvec_in, composition, vz, vr, vzeta, vpa,
-                                                vperp, z, r, collisions.reactions.charge_exchange_frequency,
-                                                dt)
+            neutral_charge_exchange_collisions_3V!(
+                fvec_out.pdf_neutral, pdf.neutral.buffer, fvec_in, moments, composition,
+                vz, vr, vzeta, vpa, vperp, z, r,
+                collisions.reactions.charge_exchange_frequency, dt)
             write_debug_IO("neutral_charge_exchange_collisions_3V!")
         end
         # account for ionization collisions between ions and neutrals
@@ -4104,8 +4105,9 @@ implementation), a call needs to be made with `dt` scaled by some coefficient.
                                         vz_spectral, moments, composition, collisions, dt)
             write_debug_IO("ion_ionization_collisions_1V!")
         elseif advance.ion_ionization_collisions
-            ion_ionization_collisions_3V!(fvec_out.pdf, pdf.ion.buffer, fvec_in, composition,
-                                        vz, vr, vzeta, vpa, vperp, z, r, collisions, dt)
+            ion_ionization_collisions_3V!(fvec_out.pdf, pdf.ion.buffer, fvec_in, moments,
+                                          composition, vz, vr, vzeta, vpa, vperp, z, r,
+                                          collisions, dt)
             write_debug_IO("ion_ionization_collisions_3V!")
         end
         if advance.neutral_ionization_collisions_1V
@@ -4114,8 +4116,9 @@ implementation), a call needs to be made with `dt` scaled by some coefficient.
                                             collisions, dt)
             write_debug_IO("neutral_ionization_collisions_1V!")
         elseif advance.neutral_ionization_collisions
-            neutral_ionization_collisions_3V!(fvec_out.pdf_neutral, fvec_in, composition, vz,
-                                            vr, vzeta, vpa, vperp, z, r, collisions, dt)
+            neutral_ionization_collisions_3V!(fvec_out.pdf_neutral, fvec_in, moments,
+                                              composition, vz, vr, vzeta, vpa, vperp, z,
+                                              r, collisions, dt)
             write_debug_IO("neutral_ionization_collisions_3V!")
         end
 
