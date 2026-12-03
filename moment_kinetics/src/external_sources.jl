@@ -32,6 +32,7 @@ using ..moment_kinetics_structs
 using ..timer_utils
 using ..type_definitions
 using ..velocity_moments: get_density
+using SpecialFunctions: gamma
 
 using MPI
 using OrderedCollections: OrderedDict
@@ -618,7 +619,7 @@ function get_source_profile(profile_type, width, relative_minimum, coord; kwargs
     elseif profile_type == "super_gaussian_4_coupled_PI"
         x = coord.grid
         fake_recycling_fraction = kwargs[:fake_recycling_fraction]
-        return @. ((1.0 - relative_minimum) * exp(-(x / width)^4) + relative_minimum)*((25/(fake_recycling_fraction) - 25)/6)
+        return @. ((1.0 - relative_minimum) * exp(-(x / width)^4) + relative_minimum)*((25/(fake_recycling_fraction) - 25)/(2*gamma(5/4)*width)) # gamma for area under midplane source.
     elseif profile_type == "sinusoid"
         # Set so that profile can be 1 on the inner/lower boundary
         x = coord.grid
