@@ -528,12 +528,6 @@ F_s(t,r,z,v_\parallel,v_\perp) = \frac{f_s(t,r,z,v_\parallel,v_\perp)}{n_s}
     + n_i (v_E^z + b^z v_\parallel) \frac{\partial F_i}{\partial z} + (v_E^z + b^z v_\parallel) F_i \frac{\partial n_i}{\partial z}
     - n_i b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \frac{\partial F_i}{\partial v_\parallel} \nonumber \\
 &\quad= C_{ii}[n_i F_i, n_i F_i] - R_\mathrm{CX} n_i n_n (F_i - F_n) + R_\mathrm{ioniz} n_e n_n F_n + S_i \\
-
-& n_i \frac{\partial F_i}{\partial t} - F_i v_E^r \frac{\partial n_i}{\partial r} - F_i v_E^z \frac{\partial n_i}{\partial z} - F_i b^z n_i \frac{\partial u_{i\parallel}}{\partial z} - F_i b^z u_{i\parallel} \frac{\partial n_i}{\partial z} + F_i R_\mathrm{ioniz} n_e n_n + F_i S_{i,n}
-    + n_i v_E^r \frac{\partial F_i}{\partial r} + v_E^r F_i \frac{\partial n_i}{\partial r}
-    + n_i (v_E^z + b^z v_\parallel) \frac{\partial F_i}{\partial z} + (v_E^z + b^z v_\parallel) F_i \frac{\partial n_i}{\partial z}
-    - n_i b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \frac{\partial F_i}{\partial v_\parallel} \nonumber \\
-&\quad= C_{ii}[n_i F_i, n_i F_i] - R_\mathrm{CX} n_i n_n (F_i - F_n) + R_\mathrm{ioniz} n_e n_n F_n + S_i \\
 \end{align}
 ```
 ```@raw html
@@ -541,13 +535,29 @@ F_s(t,r,z,v_\parallel,v_\perp) = \frac{f_s(t,r,z,v_\parallel,v_\perp)}{n_s}
 ```
 ```math
 \begin{align}
-& \frac{\partial F_i}{\partial t}
-  + v_E^r \frac{\partial F_i}{\partial r}
-  + (v_E^z + b^z v_\parallel) \frac{\partial F_i}{\partial z}
-  - b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \frac{\partial F_i}{\partial v_\parallel}
-  + \left( \frac{(b^z v_\parallel - b^z u_{i\parallel})}{n_i} \frac{\partial n_i}{\partial z} - b^z \frac{\partial u_{i\parallel}}{\partial z} + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} + \frac{1}{n_i} S_{i,n} \right) F_i \nonumber \\
+& \frac{\partial F_i}{\partial t} + v_E^r \frac{\partial F_i}{\partial r}
+    + (v_E^z + b^z v_\parallel) \frac{\partial F_i}{\partial z}
+    - b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \frac{\partial F_i}{\partial v_\parallel} \\
+    &\quad+ \frac{1}{n_i} \left( \frac{\partial n_i}{\partial t} + v_E^r \frac{\partial n_i}{\partial r} + (v_E^z + b^z v_\parallel) \frac{\partial n_i}{\partial z} \right) F_i \nonumber \\
 &\quad= \frac{1}{n_i} C_{ii}[n_i F_i, n_i F_i] - R_\mathrm{CX} n_n (F_i - F_n) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} F_n + \frac{1}{n_i} S_i \\
 \end{align}
+```
+We could substitute from the continuity equation
+```@raw html
+<details>
+<summary style="text-align:center">[ result ]</summary>
+```
+```math
+\begin{align}
+& \frac{\partial F_i}{\partial t} + v_E^r \frac{\partial F_i}{\partial r}
+    + (v_E^z + b^z v_\parallel) \frac{\partial F_i}{\partial z}
+    - b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \frac{\partial F_i}{\partial v_\parallel}
+    + \left( \frac{( b^z v_\parallel - b^z u_{i\parallel} )}{n_i} \frac{\partial n_i}{\partial z} - b^z \frac{\partial u_{i\parallel}}{\partial z} + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} + \frac{1}{n_i} S_{i,n} \right) F_i \nonumber \\
+&\quad= \frac{1}{n_i} C_{ii}[n_i F_i, n_i F_i] - R_\mathrm{CX} n_n (F_i - F_n) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} F_n + \frac{1}{n_i} S_i \\
+\end{align}
+```
+```@raw html
+</details>
 ```
 
 ### Separate $n_i$ and $u_{i\parallel}$
@@ -610,7 +620,7 @@ the coordinates to ${r,z,\hat{w}_\parallel,v_\perp,t}$
   + v_E^r \left . \frac{\partial F_i}{\partial r} \right|_{t,z,v_\parallel,v_\perp}
   + (v_E^z + b^z v_\parallel) \left . \frac{\partial F_i}{\partial z} \right|_{t,r,v_\parallel,v_\perp}
   - b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \left. \frac{\partial F_i}{\partial v_\parallel} \right|_{t,r,z,v_\perp}
-  + \left( \frac{(b^z v_\parallel - b^z u_{i\parallel})}{n_i} \frac{\partial n_i}{\partial z} - b^z \frac{\partial u_{i\parallel}}{\partial z} + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} + \frac{1}{n_i} S_{i,n} \right) F_i \nonumber \\
+  + \left( \frac{\partial n_i}{\partial t} + v_E^r \frac{\partial n_i}{\partial r} + (v_E^z + b^z v_\parallel) \frac{\partial n_i}{\partial z} \right) F_i \nonumber \\
 &\quad= \frac{1}{n_i} C_{ii}[n_i F_i, n_i F_i] - R_\mathrm{CX} n_n (F_i - F_n) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} F_n + \frac{1}{n_i} S_i \\
 
 & \left. \frac{\partial F_i}{\partial t} \right|_{r,z,\hat{w}_\parallel,v_\perp}
@@ -620,21 +630,31 @@ the coordinates to ${r,z,\hat{w}_\parallel,v_\perp,t}$
 & + (v_E^z + b^z \hat{w}_\parallel + b^z u_{i\parallel}) \left. \frac{\partial F_i}{\partial z} \right|_{t,r,\hat{w}_\parallel,v_\perp}
   - (v_E^z + b^z \hat{w}_\parallel + b^z u_{i\parallel}) \frac{\partial u_{i\parallel}}{\partial z} \left . \frac{\partial F_i}{\partial \hat{w}_\parallel} \right|_{t,r,z,v_\perp} \nonumber \\
 & - b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \left. \frac{\partial F_i}{\partial \hat{w}_\parallel} \right|_{t,r,z,v_\perp} \nonumber \\
-& + \left( \frac{b^z \hat{w}_\parallel}{n_i} \frac{\partial n_i}{\partial z} - \frac{\partial u_{i\parallel}}{\partial z} + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} + \frac{1}{n_i} S_{i,n} \right) F_i \nonumber \\
-&\quad= \frac{1}{n_i} C_{ii}[n_i F_i, n_i F_i] - R_\mathrm{CX} n_n (F_i - F_n) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} F_n + \frac{1}{n_i} S_i \\
-
-& \frac{\partial F_i}{\partial t}
-  + v_E^r \left. \frac{\partial F_i}{\partial r} \right|_{t,z,\hat{w}_\parallel,v_\perp}
-  + (v_E^z + b^z \hat{w}_\parallel + b^z u_{i\parallel}) \frac{\partial F_i}{\partial z}
-  - \left( \frac{\partial u_{i\parallel}}{\partial t}
-           + v_E^r \frac{\partial u_{i\parallel}}{\partial r}
-           + (v_E^z + b^z \hat{w}_\parallel + b^z u_{i\parallel}) \frac{\partial u_{i\parallel}}{\partial z} 
-           + b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \right) \frac{\partial F_i}{\partial \hat{w}_\parallel} \nonumber \\
-  &\quad+ \left( b^z \frac{\hat{w}_\parallel}{n_i} \frac{\partial n_i}{\partial z} - \frac{\partial u_{i\parallel}}{\partial z} + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} + \frac{1}{n_i} S_{i,n} \right) F_i \nonumber \\
+& + \left( \frac{\partial n_i}{\partial t} + v_E^r \frac{\partial n_i}{\partial r} + (v_E^z + b^z v_\parallel) \frac{\partial n_i}{\partial z} \right) F_i \nonumber \\
 &\quad= \frac{1}{n_i} C_{ii}[n_i F_i, n_i F_i] - R_\mathrm{CX} n_n (F_i - F_n) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} F_n + \frac{1}{n_i} S_i \\
 \end{align}
 ```
-subsitute from the parallel flow equation
+```@raw html
+</details>
+```
+
+```math
+\begin{align}
+& \frac{\partial F_i}{\partial t} + v_E^r \frac{\partial F_i}{\partial r}
+  + (v_E^z + b^z \hat{w}_\parallel + b^z u_{i\parallel}) \frac{\partial F_i}{\partial z} \\
+  &\quad- \left( \frac{\partial u_{i\parallel}}{\partial t}
+           + v_E^r \frac{\partial u_{i\parallel}}{\partial r}
+           + (v_E^z + b^z \hat{w}_\parallel + b^z u_{i\parallel}) \frac{\partial u_{i\parallel}}{\partial z} 
+           + b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \right) \frac{\partial F_i}{\partial \hat{w}_\parallel} \nonumber \\
+  &\quad+ \frac{1}{n_i} \left( \frac{\partial n_i}{\partial t} + v_E^r \frac{\partial n_i}{\partial r} + (v_E^z + b^z \hat{w}_\parallel + b^z u_{i\parallel}) \frac{\partial n_i}{\partial z} \right) F_i \nonumber \\
+&\quad= \frac{1}{n_i} C_{ii}[n_i F_i, n_i F_i] - R_\mathrm{CX} n_n (F_i - F_n) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} F_n + \frac{1}{n_i} S_i \\
+\end{align}
+```
+We could subsitute from the parallel flow and continuity equations
+```@raw html
+<details>
+<summary style="text-align:center">[ result ]</summary>
+```
 ```math
 \begin{align}
 & \frac{\partial F_i}{\partial t}
@@ -653,9 +673,6 @@ subsitute from the parallel flow equation
 &\quad= \frac{1}{n_i} C_{ii}[n_i F_i, n_i F_i] - R_\mathrm{CX} n_n (F_i - F_n) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} F_n + \frac{1}{n_i} S_i \\
 \end{align}
 ```
-```@raw html
-</details>
-```
 ```math
 \begin{align}
 & \frac{\partial F_i}{\partial t}
@@ -670,6 +687,9 @@ subsitute from the parallel flow equation
   &\quad+ \left( b^z \frac{\hat{w}_\parallel}{n_i} \frac{\partial n_i}{\partial z} - b^z \frac{\partial u_{i\parallel}}{\partial z} + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} + \frac{1}{n_i} S_{i,n} \right) F_i \nonumber \\
 &\quad= \frac{1}{n_i} C_{ii}[n_i F_i, n_i F_i] - R_\mathrm{CX} n_n (F_i - F_n) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} F_n + \frac{1}{n_i} S_i \\
 \end{align}
+```
+```@raw html
+</details>
 ```
 
 ### [Full moment-kinetics (separate $n_i$, $u_{i\parallel}$ and $p_i$)](@id ion_full_moment_kinetic_equation)
@@ -999,8 +1019,8 @@ subsections, are also very similar to the ion ones.
 ```math
 \begin{align}
 & \frac{\partial F_n}{\partial t} + v_\parallel \frac{\partial F_n}{\partial z}
-  + \left( \frac{(v_\parallel - u_{n\parallel})}{n_n} \frac{\partial n_n}{\partial z} - \frac{\partial u_{n\parallel}}{\partial z} + \frac{1}{n_n} S_{n,n} \right) F_n \nonumber \\
-&\quad= R_\mathrm{CX} n_i (F_i - F_n) + \frac{1}{n_n} S_n \\
+  + \frac{1}{n_n} \left( \frac{\partial n_n}{\partial t} + v_\parallel \frac{\partial n_n}{\partial z} \right) F_n \nonumber \\
+&\quad= R_\mathrm{CX} n_i (F_i - F_n) - R_\mathrm{ioniz} n_e F_n + \frac{1}{n_n} S_n \\
 \end{align}
 ```
 
@@ -1010,13 +1030,11 @@ subsections, are also very similar to the ion ones.
 \begin{align}
 & \frac{\partial F_n}{\partial t}
   + (\hat{w}_\parallel + u_{n\parallel}) \frac{\partial F_n}{\partial z} \nonumber \\
-  &\quad- \left( \hat{w}_\parallel \frac{\partial u_{n\parallel}}{\partial z}
-                 - \frac{1}{m_n n_n} \frac{\partial p_{n\parallel}}{\partial z}
-                 - R_\mathrm{CX} n_i (u_{n\parallel} - u_{i\parallel})
-                 + \frac{1}{m_n n_n} S_{n,\mathrm{mom}}
+  &\quad- \left( \frac{\partial u_{n\parallel}}{\partial t}
+                 + (\hat{w}_\parallel + u_{n\parallel}) \frac{\partial u_{n\parallel}}{\partial z}
                \right) \frac{\partial F_n}{\partial \hat{w}_\parallel} \nonumber \\
-  &\quad+ \left( \frac{\hat{w}_\parallel}{n_n} \frac{\partial n_n}{\partial z} - \frac{\partial u_{n\parallel}}{\partial z} + \frac{1}{n_n} S_{n,n} \right) F_n \nonumber \\
-&\quad= R_\mathrm{CX} n_i (F_i - F_n) + \frac{1}{n_n} S_n \\
+  &\quad+ \frac{1}{n_n} \left( \frac{\partial n_n}{\partial t} + (\hat{w}_\parallel + u_{n\parallel}) \frac{\partial n_n}{\partial z} \right) F_n \nonumber \\
+&\quad= R_\mathrm{CX} n_i (F_i - F_n) - R_\mathrm{ioniz} n_e F_n + \frac{1}{n_n} S_n \\
 \end{align}
 ```
 
@@ -1240,7 +1258,7 @@ $\bar{F}_s(t,z,w_\parallel,w_\perp) = \frac{v_{Ti}}{n_i} \bar{f}_s(t,z,v_\parall
 Finally
 ```math
 \begin{align}
-&\frac{\partial \bar{F}_i}{\partial t} + \dot{z} \frac{\partial \bar{F}_i}{\partial z} + \dot{w}_\parallel \frac{\partial \bar{F}_i}{\partial w_\parallel}
+&\frac{\partial \bar{F}_i}{\partial t} + \dot{r} \frac{\partial \bar{F}_i}{\partial r} + \dot{z} \frac{\partial \bar{F}_i}{\partial z} + \dot{w}_\parallel \frac{\partial \bar{F}_i}{\partial w_\parallel}
     = \dot{\bar{F}}_i + \bar{\mathcal{C}}_i + \frac{v_{Ti}}{n_i} \bar{S}_i \\
 \end{align}
 ```
@@ -1257,7 +1275,7 @@ $\dot v_\perp = 0$, giving
 \dot{w}_\parallel &=
   \frac{\dot{v}_\parallel}{v_{Ti}}
   - \frac{1}{v_{Ti}} \left( \frac{\partial u_{i\parallel}}{\partial t} + \dot{r} \frac{\partial u_{i\parallel}}{\partial r} + \dot{z} \frac{\partial u_{i\parallel}}{\partial z} \right)
-  + \frac{w_\parallel}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r} \frac{\partial v_{Ti}}{\partial r} + \dot{z} \frac{\partial v_{Ti}}{\partial z} \right) \\
+  - \frac{w_\parallel}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r} \frac{\partial v_{Ti}}{\partial r} + \dot{z} \frac{\partial v_{Ti}}{\partial z} \right) \\
 
 \frac{\dot{\bar{F}}_i}{\bar{F}_i} &= \frac{3}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r} \frac{\partial v_{Ti}}{\partial r} + \dot{z} \frac{\partial v_{Ti}}{\partial z} \right)
                    - \frac{1}{n_i} \left( \frac{\partial n_i}{\partial t} + \dot{r} \frac{\partial n_i}{\partial r} + \dot{z} \frac{\partial n_i}{\partial z} \right)
@@ -1276,7 +1294,7 @@ marginalise, as they contained no $\partial F_i / \partial w_{i\perp}$ term.
   \begin{align}
   & \frac{\partial \bar{F}_i}{\partial t} + v_E^r \frac{\partial \bar{F}_i}{\partial r} + (v_E^z + b^z v_\parallel) \frac{\partial \bar{F}_i}{\partial z}
     - b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \frac{\partial \bar{F}_i}{\partial v_\parallel} \nonumber \\
-    &+ \left( \frac{(b^z v_\parallel - b^z u_{i\parallel})}{n_i} \frac{\partial n_i}{\partial z} - b^z \frac{\partial u_{i\parallel}}{\partial z} + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} + \frac{1}{n_i} S_{i,n} \right) \bar{F}_i \nonumber \\
+    &+ \frac{1}{n_i} \left( \frac{\partial n_i}{\partial t} + v_E^r \frac{\partial n_i}{\partial r} + (v_E^z + b^z v_\parallel) \frac{\partial n_i}{\partial z} \right) \bar{F}_i \nonumber \\
   &\quad= \frac{1}{n_i} \int C_{ii}[n_i F_i, n_i F_i] d^2 v_\perp - R_\mathrm{CX} n_n (\bar{F}_i - \bar{F}_n) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} \bar{F}_n + \frac{1}{n_i} \bar{S}_i \\
   \end{align}
   ```
@@ -1286,13 +1304,11 @@ marginalise, as they contained no $\partial F_i / \partial w_{i\perp}$ term.
   & \frac{\partial \bar{F}_i}{\partial t}
     + v_E^r \frac{\partial \bar{F}_i}{\partial r}
     + (v_E^z + b^z \hat{w}_\parallel + b^z u_{i\parallel}) \frac{\partial \bar{F}_i}{\partial z} \nonumber \\
-    &\quad- \left( b^z \hat{w}_\parallel \frac{\partial u_{i\parallel}}{\partial z}
-                   - b^z \frac{1}{m_i n_i} \frac{\partial p_{i\parallel}}{\partial z}
-                   + R_\mathrm{CX} n_n (u_{n\parallel} - u_{i\parallel})
-                   + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} u_{n\parallel}
-                   + \frac{1}{m_i n_i} S_{i,\mathrm{mom}}
-                 \right) \frac{\partial \bar{F}_i}{\partial \hat{w}_\parallel} \nonumber \\
-    &\quad+ \left( b^z \frac{\hat{w}_\parallel}{n_i} \frac{\partial n_i}{\partial z} - b^z \frac{\partial u_{i\parallel}}{\partial z} + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} + \frac{1}{n_i} S_{i,n} \right) \bar{F}_i \nonumber \\
+    &\quad- \left( \frac{\partial u_{i\parallel}}{\partial t}
+           + v_E^r \frac{\partial u_{i\parallel}}{\partial r}
+           + (v_E^z + b^z \hat{w}_\parallel + b^z u_{i\parallel}) \frac{\partial u_{i\parallel}}{\partial z}
+           + b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \right) \frac{\partial \bar{F}_i}{\partial \hat{w}_\parallel} \nonumber \\
+    &\quad+ \frac{1}{n_i} \left( \frac{\partial n_i}{\partial t} + v_E^r \frac{\partial n_i}{\partial r} + (v_E^z + b^z \hat{w}_\parallel + b^z u_{i\parallel}) \frac{\partial n_i}{\partial z} \right) \bar{F}_i \nonumber \\
   &\quad= \frac{1}{n_i} \int C_{ii}[n_i F_i, n_i F_i] d^2 v_\perp - R_\mathrm{CX} n_n (\bar{F}_i - \bar{F}_n) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} \bar{F}_n + \frac{1}{n_i} \bar{S}_i \\
   \end{align}
   ```
@@ -1350,8 +1366,8 @@ where
   ```math
   \begin{align}
   & \frac{\partial \bar{F}_n}{\partial t} + v_\parallel \frac{\partial \bar{F}_n}{\partial z}
-    + \left( \frac{(v_\parallel - u_{n\parallel})}{n_n} \frac{\partial n_n}{\partial z} - \frac{\partial u_{n\parallel}}{\partial z} + \frac{1}{n_n} S_{n,n} \right) \bar{F}_n \nonumber \\
-  &\quad= R_\mathrm{CX} n_i (\bar{F}_i - \bar{F}_n) + \frac{1}{n_n} \bar{S}_n \\
+    + \frac{1}{n_n} \left( \frac{\partial n_n}{\partial t} + v_\parallel \frac{\partial n_n}{\partial z} \right) \bar{F}_n \nonumber \\
+  &\quad= R_\mathrm{CX} n_i (\bar{F}_i - \bar{F}_n) - R_\mathrm{ioniz} n_e \bar{F}_n + \frac{1}{n_n} \bar{S}_n \\
   \end{align}
   ```
 * Separate $n_n$ and $u_{n\parallel}$
@@ -1359,13 +1375,11 @@ where
   \begin{align}
   & \frac{\partial \bar{F}_n}{\partial t}
     + (\hat{w}_\parallel + u_{n\parallel}) \frac{\partial \bar{F}_n}{\partial z} \nonumber \\
-    &\quad- \left( \hat{w}_\parallel \frac{\partial u_{n\parallel}}{\partial z} 
-                   - \frac{1}{m_n n_n} \frac{\partial p_{n\parallel}}{\partial z}
-                   - R_\mathrm{CX} n_i (u_{n\parallel} - u_{i\parallel})
-                   + \frac{1}{m_n n_n} S_{n,\mathrm{mom}}
-                 \right) \frac{\partial \bar{F}_n}{\partial \hat{w}_\parallel} \nonumber \\
-    &\quad+ \left( \frac{\hat{w}_\parallel}{n_n} \frac{\partial n_n}{\partial z} - \frac{\partial u_{n\parallel}}{\partial z} + \frac{1}{n_n} S_{n,n} \right) \bar{F}_n \nonumber \\
-  &\quad= R_\mathrm{CX} n_i (\bar{F}_i - \bar{F}_n) + \frac{1}{n_n} \bar{S}_n \\
+    &\quad- \left( \frac{\partial u_{n\parallel}}{\partial t}
+                 + (\hat{w}_\parallel + u_{n\parallel}) \frac{\partial u_{n\parallel}}{\partial z}
+               \right) \frac{\partial \bar{F}_n}{\partial \hat{w}_\parallel} \nonumber \\
+    &\quad+ \frac{1}{n_n} \left( \frac{\partial n_n}{\partial t} + (\hat{w}_\parallel + u_{n\parallel}) \frac{\partial n_n}{\partial z} \right) \bar{F}_n \nonumber \\
+  &\quad= R_\mathrm{CX} n_i (\bar{F}_i - \bar{F}_n) - R_\mathrm{ioniz} n_e \bar{F}_n + \frac{1}{n_n} \bar{S}_n \\
   \end{align}
   ```
 
@@ -1566,7 +1580,7 @@ defining
 \end{align}
 ```
 
-### Dimensionless 1D2V ion equations
+### Dimensionless 2D2V ion equations
 
 For convenience in future extension to multi-ion-species in future, we keep
 $\hat m_i$ in the equations below, even though it is equal to 1 in the
@@ -1621,7 +1635,7 @@ In this subsection $\hat F_s = c_\mathrm{ref}^3 f_s$.
 \begin{align}
 & \frac{\partial \hat{F}_i}{\partial \hat{t}} + \hat{v}_E^r \frac{\partial \hat{F}_i}{\partial \hat{r}} + (\hat{v}_E^z + b^z \hat{v}_\parallel) \frac{\partial \hat{F}_i}{\partial \hat{z}}
   - b^z \frac{1}{\hat{m}_i} \frac{\partial\hat{\phi}}{\partial \hat{z}} \frac{\partial \hat{F}_i}{\partial \hat{v}_\parallel}
-  + \left( \frac{(b^z \hat{v}_\parallel - b^z \hat{u}_{i\parallel})}{\hat{n}_i} \frac{\partial \hat{n}_i}{\partial \hat{z}} - b^z \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{z}} + \hat{R}_\mathrm{ioniz} \frac{\hat{n}_e \hat{n}_n}{\hat{n}_i} + \frac{1}{\hat{n}_i} \hat{S}_{i,n} \right) \hat{F}_i \nonumber \\
+  + \frac{1}{\hat{n}_i} \left( \frac{\partial \hat{n}_i}{\partial \hat{t}} + \hat{v}_E^r \frac{\partial \hat{n}_{i}}{\partial \hat{r}} + (\hat{v}_E^z + b^z \hat{v}_\parallel) \frac{\partial \hat{n}_{i}}{\partial \hat{z}} \right) \hat{F}_i \nonumber \\
 &\quad= \frac{1}{\hat{n}_i} \hat{C}_{ii}[\hat{n}_i \hat{F}_i, \hat{n}_i \hat{F}_i] - \hat{R}_\mathrm{CX} \hat{n}_n (\hat{F}_i - \hat{F}_n) + \hat{R}_\mathrm{ioniz} \frac{\hat{n}_e \hat{n}_n}{\hat{n}_i} \hat{F}_n + \frac{1}{\hat{n}_i} \hat{S}_i \\
 \end{align}
 ```
@@ -1636,13 +1650,12 @@ $\hat{\hat{w}}_\parallel = \hat{w}_\parallel / c_\mathrm{ref}$.
 & \frac{\partial F_i}{\partial t}
   + \hat{v}_E^r \frac{\partial \hat{F}_i}{\partial \hat{r}}
   + (\hat{v}_E^z + b^z \hat{\hat{w}}_\parallel + b^z \hat{u}_{i\parallel}) \frac{\partial \hat{F}_i}{\partial \hat{z}} \nonumber \\
-  &\quad- \left( b^z \hat{\hat{w}}_\parallel \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{z}}
-                 - b^z \frac{1}{\hat{m}_i \hat{n}_i} \frac{\partial \hat{p}_{i\parallel}}{\partial \hat{z}}
-                 + \hat{R}_\mathrm{CX} \hat{n}_n (\hat{u}_{n\parallel} - \hat{u}_{i\parallel})
-                 + \hat{R}_\mathrm{ioniz} \frac{\hat{n}_e \hat{n}_n}{\hat{n}_i} \hat{u}_{n\parallel}
-                 + \frac{1}{\hat{m}_i \hat{n}_i} \hat{S}_{i,\mathrm{mom}}
+  &\quad- \left( \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{t}}
+                 + \hat{v}_E^r \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{r}}
+                 + (\hat{v}_E^z + b^z \hat{\hat{w}}_\parallel + b^z \hat{u}_{i\parallel}) \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{z}}
+                 + b^z \frac{1}{\hat{m}_i} \frac{\partial\hat{\phi}}{\partial \hat{z}}
                \right) \frac{\partial \hat{F}_i}{\partial \hat{\hat{w}}_\parallel} \nonumber \\
-  &\quad+ \left( b^z \frac{\hat{\hat{w}}_\parallel}{\hat{n}_i} \frac{\partial \hat{n}_i}{\partial \hat{z}} - b^z \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{z}} + \hat{R}_\mathrm{ioniz} \frac{\hat{n}_e \hat{n}_n}{\hat{n}_i} + \frac{1}{\hat{n}_i} \hat{S}_{i,n} \right) \hat{F}_i \nonumber \\
+  &\quad+ \frac{1}{\hat{n}_i} \left( \frac{\partial \hat{n}_i}{\partial \hat{t}} + \hat{v}_E^r \frac{\partial \hat{n}_{i}}{\partial \hat{r}} + (\hat{v}_E^z + b^z \hat{\hat{w}}_\parallel + b^z \hat{u}_{i\parallel}) \frac{\partial \hat{n}_{i}}{\partial \hat{z}} \right) \hat{F}_i \nonumber \\
 &\quad= \frac{1}{\hat{n}_i} \hat{C}_{ii}[\hat{n}_i \hat{F}_i, \hat{n}_i \hat{F}_i] - \hat{R}_\mathrm{CX} \hat{n}_n (\hat{F}_i - \hat{F}_n) + \hat{R}_\mathrm{ioniz} \frac{\hat{n}_e \hat{n}_n}{\hat{n}_i} \hat{F}_n + \frac{1}{\hat{n}_i} \hat{S}_i \\
 \end{align}
 ```
@@ -1745,8 +1758,8 @@ In this subsection $\hat F_s = c_\mathrm{ref}^3 f_s$.
 ```math
 \begin{align}
 & \frac{\partial \hat{F}_n}{\partial \hat{t}} + \hat{v}_\parallel \frac{\partial \hat{F}_n}{\partial \hat{z}}
-  + \left( \frac{(\hat{v}_\parallel - \hat{u}_{n\parallel})}{\hat{n}_n} \frac{\partial \hat{n}_n}{\partial \hat{z}} - \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}} + \frac{1}{\hat{n}_n} \hat{S}_{n,n} \right) \hat{F}_n \nonumber \\
-&\quad= \hat{R}_\mathrm{CX} \hat{n}_i (\hat{F}_i - \hat{F}_n) + \frac{1}{\hat{n}_n} \hat{S}_n \\
+  + \frac{1}{\hat{n}_n} \left( \frac{\partial \hat{n}_n}{\partial \hat{t}} + \hat{v}_\parallel \frac{\partial \hat{n}_n}{\partial \hat{z}} \right) \hat{F}_n \nonumber \\
+&\quad= \hat{R}_\mathrm{CX} \hat{n}_i (\hat{F}_i - \hat{F}_n) - \hat{R}_\mathrm{ioniz} \hat{n}_e \hat{F}_n + \frac{1}{\hat{n}_n} \hat{S}_n \\
 \end{align}
 ```
 
@@ -1759,13 +1772,11 @@ $\hat{\hat{w}}_\parallel = \hat{w}_\parallel / c_\mathrm{ref}$.
 \begin{align}
 & \frac{\partial \hat{F}_n}{\partial \hat{t}}
   + (\hat{\hat{w}}_\parallel + \hat{u}_{n\parallel}) \frac{\partial \hat{F}_n}{\partial \hat{z}} \nonumber \\
-  &\quad- \left( \hat{\hat{w}}_\parallel \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}}
-                 - \frac{1}{\hat{m}_n \hat{n}_n} \frac{\partial \hat{p}_{n\parallel}}{\partial \hat{z}}
-                 - \hat{R}_\mathrm{CX} \hat{n}_i (\hat{u}_{n\parallel} - \hat{u}_{i\parallel})
-                 + \frac{1}{\hat{m}_n \hat{n}_n} \hat{S}_{n,\mathrm{mom}}
+  &\quad- \left( \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{t}}
+                 + (\hat{\hat{w}}_\parallel + \hat{u}_{n\parallel}) \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}}
                \right) \frac{\partial \hat{F}_n}{\partial \hat{\hat{w}}_\parallel} \nonumber \\
-  &\quad+ \left( \frac{\hat{\hat{w}}_\parallel}{\hat{n}_n} \frac{\partial \hat{n}_n}{\partial \hat{z}} - \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}} + \frac{1}{\hat{n}_n} \hat{S}_{n,n} \right) \hat{F}_n \nonumber \\
-&\quad= \hat{R}_\mathrm{CX} \hat{n}_i (\hat{F}_i - \hat{F}_n) + \frac{1}{\hat{n}_n} \hat{S}_n \\
+  &\quad+ \frac{1}{\hat{n}_n} \left( \frac{\partial \hat{n}_n}{\partial \hat{t}} + (\hat{\hat{w}}_\parallel + \hat{u}_{n\parallel}) \frac{\partial \hat{n}_n}{\partial \hat{z}} \right) \hat{F}_n \nonumber \\
+&\quad= \hat{R}_\mathrm{CX} \hat{n}_i (\hat{F}_i - \hat{F}_n) - \hat{R}_\mathrm{ioniz} \hat{n}_e \hat{F}_n + \frac{1}{\hat{n}_n} \hat{S}_n \\
 \end{align}
 ```
 
@@ -1789,7 +1800,7 @@ $F_s$, $w_\parallel$, $w_\perp$.
 &\frac{\hat{\dot{F}}_n}{F_n} = \frac{3}{\hat{v}_{Tn}} \frac{\partial \hat{v}_{Tn}}{\partial \hat{t}} + \frac{3 (\hat{v}_{Tn} w_\parallel + \hat{u}_{n\parallel})}{\hat{v}_{Tn}} \frac{\partial \hat{v}_{Tn}}{\partial \hat{z}}
                    - \frac{1}{\hat{n}_n} \frac{\partial \hat{n}_n}{\partial \hat{t}} - \frac{(\hat{v}_{Tn} w_\parallel + \hat{u}_{n\parallel})}{\hat{n}_n} \frac{\partial \hat{n}_n}{\partial \hat{z}} \\
 
-\hat{\mathcal{C}}_n &= \hat{R}_\mathrm{CX} \hat{n}_i \left( \frac{\hat{v}_{Tn}^3}{\hat{v}_{Ti}^3} F_i - F_n \right) \\
+\hat{\mathcal{C}}_n &= \hat{R}_\mathrm{CX} \hat{n}_i \left( \frac{\hat{v}_{Tn}^3}{\hat{v}_{Ti}^3} F_i - F_n \right) - \hat{R}_\mathrm{ioniz} \hat{n}_e F_n \\
 \end{align}
 ```
 
@@ -1818,7 +1829,7 @@ In this subsection $\hat{\bar{F}}_s = c_\mathrm{ref} \bar f_s$.
   + \hat{v}_E^r \frac{\partial \hat{\bar{F}}_i}{\partial \hat{r}}
   + (\hat{v}_E^z + b^z \hat{v}_\parallel) \frac{\partial \hat{\bar{F}}_i}{\partial \hat{z}}
   - b^z \frac{1}{\hat{m}_i} \frac{\partial\hat{\phi}}{\partial \hat{z}} \frac{\partial \hat{\bar{F}}_i}{\partial \hat{v}_\parallel} \nonumber \\
-& + \left( \frac{(b^z \hat{v}_\parallel - b^z \hat{u}_{i\parallel})}{\hat{n}_i} \frac{\partial \hat{n}_i}{\partial \hat{z}} - b^z \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{z}} + \hat{R}_\mathrm{ioniz} \frac{\hat{n}_e \hat{n}_n}{\hat{n}_i} + \frac{1}{\hat{n}_i} \hat{S}_{i,n} \right) \hat{\bar{F}}_i \nonumber \\
+& + \frac{1}{\hat{n}_i} \left( \frac{\partial \hat{n}_i}{\partial \hat{t}} + \hat{v}_E^r \frac{\partial \hat{n}_{i}}{\partial \hat{r}} + (\hat{v}_E^z + b^z \hat{v}_\parallel) \frac{\partial \hat{n}_{i}}{\partial \hat{z}} \right) \hat{\bar{F}}_i \nonumber \\
 &\quad= \frac{1}{\hat{n}_i} \int \hat{C}_{ii}[\hat{n}_i \hat{F}_i, \hat{n}_i \hat{F}_i] d^2 \hat{v}_\perp - \hat{R}_\mathrm{CX} \hat{n}_n (\hat{\bar{F}}_i - \hat{\bar{F}}_n) + \hat{R}_\mathrm{ioniz} \frac{\hat{n}_e \hat{n}_n}{\hat{n}_i} \hat{\bar{F}}_n + \frac{1}{\hat{n}_i} \hat{\bar{S}}_i \\
 \end{align}
 ```
@@ -1833,16 +1844,12 @@ $\hat{\hat{w}}_\parallel = \hat{w}_\parallel / c_\mathrm{ref}$.
 & \frac{\partial \hat{\bar{F}}_i}{\partial \hat{t}}
   + \hat{v}_E^r \frac{\partial \hat{\bar{F}}_i}{\partial \hat{r}}
   + (\hat{v}_E^z + b^z \hat{\hat{w}}_\parallel + b^z \hat{u}_{i\parallel}) \frac{\partial \hat{\bar{F}}_i}{\partial \hat{z}} \nonumber \\
-  &\quad- \left( b^z \hat{w}_\parallel \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{z}}
-                 - b^z \frac{1}{\hat{m}_i \hat{n}_i} \frac{\partial \hat{p}_{i\parallel}}{\partial \hat{z}}
-                 + \hat{R}_\mathrm{CX} \hat{n}_n (\hat{u}_{n\parallel} - \hat{u}_{i\parallel})
-                 + \hat{R}_\mathrm{ioniz} \frac{\hat{n}_e \hat{n}_n}{\hat{n}_i} \hat{u}_{n\parallel}
-                 + \frac{1}{\hat{m}_i \hat{n}_i} \hat{S}_{i,\mathrm{mom}}
+  &\quad- \left( \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{t}}
+                 + \hat{v}_E^r \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{r}}
+                 + (\hat{v}_E^z + b^z \hat{\hat{w}}_\parallel + b^z \hat{u}_{i\parallel}) \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{z}}
+                 + b^z \frac{1}{\hat{m}_i} \frac{\partial\hat{\phi}}{\partial \hat{z}}
                \right) \frac{\partial \hat{\bar{F}}_i}{\partial \hat{\hat{w}}_\parallel} \nonumber \\
-  &\quad+ \left( b^z \frac{\hat{\hat{w}}_\parallel}{\hat{n}_i} \frac{\partial \hat{n}_i}{\partial \hat{z}}
-                 - b^z \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{z}}
-                 + \hat{R}_\mathrm{ioniz} \frac{\hat{n}_e \hat{n}_n}{\hat{n}_i}
-                 + \frac{1}{\hat{n}_i} \hat{S}_{i,n} \right) \hat{\bar{F}}_i \nonumber \\
+  &\quad+ \frac{1}{\hat{n}_i} \left( \frac{\partial \hat{n}_i}{\partial \hat{t}} + \hat{v}_E^r \frac{\partial \hat{n}_{i}}{\partial \hat{r}} + (\hat{v}_E^z + b^z \hat{\hat{w}}_\parallel + b^z \hat{u}_{i\parallel}) \frac{\partial \hat{n}_{i}}{\partial \hat{z}} \right) \hat{\bar{F}}_i \nonumber \\
 &\quad= \frac{1}{\hat{n}_i} \int \hat{C}_{ii}[\hat{n}_i \hat{F}_i, \hat{n}_i \hat{F}_i] d^2 \hat{v}_\perp - \hat{R}_\mathrm{CX} \hat{n}_n (\hat{\bar{F}}_i - \hat{\bar{F}}_n) + \hat{R}_\mathrm{ioniz} \frac{\hat{n}_e \hat{n}_n}{\hat{n}_i} \hat{\bar{F}}_n + \frac{1}{\hat{n}_i} \hat{\bar{S}}_i \\
 \end{align}
 ```
@@ -1922,8 +1929,8 @@ In this subsection $\hat{\bar{F}}_s = c_\mathrm{ref} \bar f_s$.
 ```math
 \begin{align}
 & \frac{\partial \hat{\bar{F}}_n}{\partial \hat{t}} + \hat{v}_\parallel \frac{\partial \hat{\bar{F}}_n}{\partial \hat{z}}
-  + \left( \frac{(\hat{v}_\parallel - \hat{u}_{n\parallel})}{\hat{n}_n} \frac{\partial \hat{n}_n}{\partial \hat{z}} - \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}} + \frac{1}{\hat{n}_n} \hat{S}_{n,n} \right) \hat{\bar{F}}_n \nonumber \\
-&\quad= \hat{R}_\mathrm{CX} \hat{n}_i (\hat{\bar{F}}_i - \hat{\bar{F}}_n) + \frac{1}{\hat{n}_n} \hat{\bar{S}}_n \\
+  + \frac{1}{\hat{n}_n} \left( \frac{\partial \hat{n}_n}{\partial \hat{t}} + \hat{v}_\parallel \frac{\partial \hat{n}_n}{\partial \hat{z}} \right) \hat{\bar{F}}_n \nonumber \\
+&\quad= \hat{R}_\mathrm{CX} \hat{n}_i (\hat{\bar{F}}_i - \hat{\bar{F}}_n) - \hat{R}_\mathrm{ioniz} \hat{n}_e \hat{\bar{F}}_n + \frac{1}{\hat{n}_n} \hat{\bar{S}}_n \\
 \end{align}
 ```
 
@@ -1936,13 +1943,11 @@ $\hat{\hat{w}}_\parallel = \hat{w}_\parallel / c_\mathrm{ref}$.
 \begin{align}
 & \frac{\partial \hat{\bar{F}}_n}{\partial \hat{t}}
   + (\hat{\hat{w}}_\parallel + \hat{u}_{n\parallel}) \frac{\partial \hat{\bar{F}}_n}{\partial \hat{z}} \nonumber \\
-  &\quad- \left( \hat{\hat{w}}_\parallel \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}}
-                 - \frac{1}{\hat{m}_n \hat{n}_n} \frac{\partial \hat{p}_{n\parallel}}{\partial \hat{z}}
-                 - \hat{R}_\mathrm{CX} \hat{n}_i (\hat{u}_{n\parallel} - \hat{u}_{i\parallel})
-                 + \frac{1}{\hat{m}_n \hat{n}_n} \hat{S}_{n,\mathrm{mom}}
+  &\quad- \left( \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{t}}
+                 + (\hat{\hat{w}}_\parallel + \hat{u}_{n\parallel}) \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}}
                \right) \frac{\partial \hat{\bar{F}}_n}{\partial \hat{\hat{w}}_\parallel} \nonumber \\
-  &\quad+ \left( \frac{\hat{\hat{w}}_\parallel}{\hat{n}_n} \frac{\partial \hat{n}_n}{\partial \hat{z}} - \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}} + \frac{1}{\hat{n}_n} \hat{S}_{n,n} \right) \hat{\bar{F}}_n \nonumber \\
-&\quad= \hat{R}_\mathrm{CX} \hat{n}_i (\hat{\bar{F}}_i - \hat{\bar{F}}_n) + \frac{1}{\hat{n}_n} \hat{\bar{S}}_n \\
+  &\quad+ \frac{1}{\hat{n}_n} \left( \frac{\partial \hat{n}_n}{\partial \hat{t}} + (\hat{\hat{w}}_\parallel + \hat{u}_{n\parallel}) \frac{\partial \hat{n}_n}{\partial \hat{z}} \right) \hat{\bar{F}}_n \nonumber \\
+&\quad= \hat{R}_\mathrm{CX} \hat{n}_i (\hat{\bar{F}}_i - \hat{\bar{F}}_n) - \hat{R}_\mathrm{ioniz} \hat{n}_e \hat{\bar{F}}_n + \frac{1}{\hat{n}_n} \hat{\bar{S}}_n \\
 \end{align}
 ```
 
