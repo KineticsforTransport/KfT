@@ -2,9 +2,12 @@ module TimeStepperAccuracy
 
 include("setup.jl")
 
+using moment_kinetics.input_structs
 using moment_kinetics.load_data: get_run_info_no_setup, close_run_info, get_variable
+using moment_kinetics.type_definitions
 
 using moment_kinetics.StatsBase: mean
+using moment_kinetics.analysis.OrderedCollections
 using Test: @test_broken
 
 sound_wave = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
@@ -305,29 +308,39 @@ function get_accuracy(input_dict, restart=false)
         run_moment_kinetics(input_dict; restart)
     end
 
+    accuracy_order_rms = OrderedDict{String, mk_float}()
+    accuracy_order_max = OrderedDict{String, mk_float}()
+    error_rms = OrderedDict{String, Vector{mk_float}}()
+    error_max = OrderedDict{String, Vector{mk_float}}()
     if global_rank[] == 0
-        run_info = get_run_info_no_setup(output_dirs...)
-        phi = get_variable(run_info, "phi")
+        run_info = get_run_info_no_setup(output_dirs...; dfns=true)
+        variables_to_check = ["phi", "density", "parallel_particle_flux", "parallel_pressure", "f"]
+        if run_info[1].composition.n_neutral_species > 0
+            push!(variables_to_check, "density_neutral", "n_uz_neutral", "pz_neutral", "f_neutral")
+        end
+        if run_info[1].composition.electron_physics === kinetic_electrons
+            push!(variables_to_check, "electron_parallel_pressure", "f_electron")
+        end
+        for varname in variables_to_check
+            x = get_variable(run_info, varname; is=1)
+
+            final_x = selectdim(x[end], ndims(x[end]), size(x[end], ndims(x[end])))
+            errors = [selectdim(this_x, ndims(this_x), size(this_x, ndims(this_x))) .- final_x for this_x ∈ x[1:end-1]]
+
+            this_error_rms = [sqrt(mean(err.^2)) for err ∈ errors]
+            this_error_max = [maximum(abs.(err)) for err ∈ errors]
+
+            ratios_rms = [this_error_rms[i] / this_error_rms[i+1] for i ∈ 1:length(this_error_rms)-1]
+            ratios_max = [this_error_max[i] / this_error_max[i+1] for i ∈ 1:length(this_error_max)-1]
+
+            # Expect the errors to reduce by factors of 2^p at each step, where p is the order
+            # of accuracy. Then p=log2(ratio). Take the minimum to be conservative.
+            error_rms[varname] = this_error_rms
+            error_max[varname] = this_error_max
+            accuracy_order_rms[varname] = minimum(log2.(ratios_rms))
+            accuracy_order_max[varname] = minimum(log2.(ratios_max))
+        end
         close_run_info(run_info)
-
-        final_phi = phi[end][:,:,end]
-        errors = [p[:,:,end] .- final_phi for p ∈ phi[1:end-1]]
-
-        error_rms = [sqrt(mean(err.^2)) for err ∈ errors]
-        error_max = [maximum(abs.(err)) for err ∈ errors]
-
-        ratios_rms = [error_rms[i] / error_rms[i+1] for i ∈ 1:length(error_rms)-1]
-        ratios_max = [error_max[i] / error_max[i+1] for i ∈ 1:length(error_max)-1]
-
-        # Expect the errors to reduce by factors of 2^p at each step, where p is the order
-        # of accuracy. Then p=log2(ratio). Take the minimum to be conservative.
-        accuracy_order_rms = minimum(log2.(ratios_rms))
-        accuracy_order_max = minimum(log2.(ratios_max))
-    else
-        accuracy_order_rms = nothing
-        error_rms = nothing
-        error_max = nothing
-        accuracy_order_max = nothing
     end
 
     return error_rms, error_max, accuracy_order_rms, accuracy_order_max
@@ -380,11 +393,11 @@ function test_accuracy(input_dict, setup_input1=nothing, setup_input2=nothing;
                    ("Fekete10(4)", 4),
                    ("Fekete4(3)", 3),
                   ]
-        @long push!(methods, [("SSPRK3", 3),
-                              ("RKF5(4)", 5),
-                              ("Fekete6(4)", 4),
-                              ("Fekete4(2)", 2),
-                             ]...)
+        @long push!(methods, ("SSPRK3", 3),
+                             ("RKF5(4)", 5),
+                             ("Fekete6(4)", 4),
+                             ("Fekete4(2)", 2),
+                            )
     else
         methods = Tuple{String,Int64}[]
     end
@@ -394,15 +407,15 @@ function test_accuracy(input_dict, setup_input1=nothing, setup_input2=nothing;
     # allows taking significantly longer timesteps, that would allow probing whether
     # convergence order is as expected when the error is large enough and whether the
     # issue is related to numerical stability or to rounding error.
-    push!(methods, [#("KennedyCarpenterARK437", 4),
-                    ("KennedyCarpenterARK324", 3),
-                    ("PareschiRusso2(3,3,2)", 2),
-                    ("PareschiRusso3(4,3,3)", 3),
-                   ]...)
-    @long push!(methods, [("PareschiRusso2(2,2,2)", 2),
-                          ("PareschiRusso2(3,2,2)", 2),
-                          ("EulerIMEX", 1),
-                         ]...)
+    push!(methods, #("KennedyCarpenterARK437", 4),
+                   ("KennedyCarpenterARK324", 3),
+                   ("PareschiRusso2(3,3,2)", 2),
+                   ("PareschiRusso3(4,3,3)", 3),
+                  )
+    @long push!(methods, ("PareschiRusso2(2,2,2)", 2),
+                         ("PareschiRusso2(3,2,2)", 2),
+                         ("EulerIMEX", 1),
+                        )
 
     @testset "$method" for (method, expected_order) ∈ methods
         println("    - $method")
@@ -416,30 +429,32 @@ function test_accuracy(input_dict, setup_input1=nothing, setup_input2=nothing;
             get_accuracy(this_input_dict, restart)
 
         if global_rank[] == 0
-            # If expected_order>max_order then the order is too high to be measurable for
-            # this case, because there is a minimum error due to rounding error, numerical
-            # noise (etc?) - if a method is too accurate it will hit the minimum error,
-            # and then decreasing dt will not increase accuracy, so the accuracy cannot be
-            # measured.
-            if expected_order ≤ max_order
-                if expected_order == 1
-                    # Sometimes the accuracy on 1st order methods comes out around 1.2.
-                    # This doesn't seem like a problem, so allow.
-                    @test 0.9 ≤ accuracy_order_rms ≤ 1.3
-                    @test 0.9 ≤ accuracy_order_max ≤ 1.3
+            @testset "$varname" for varname ∈ keys(accuracy_order_rms)
+                # If expected_order>max_order then the order is too high to be measurable for
+                # this case, because there is a minimum error due to rounding error, numerical
+                # noise (etc?) - if a method is too accurate it will hit the minimum error,
+                # and then decreasing dt will not increase accuracy, so the accuracy cannot be
+                # measured.
+                if expected_order ≤ max_order
+                    if expected_order == 1
+                        # Sometimes the accuracy on 1st order methods comes out around 1.2.
+                        # This doesn't seem like a problem, so allow.
+                        @test 0.9 ≤ accuracy_order_rms[varname] ≤ 1.3
+                        @test 0.9 ≤ accuracy_order_max[varname] ≤ 1.3
+                    else
+                        @test isapprox(accuracy_order_rms[varname], expected_order; rtol)
+                        @test isapprox(accuracy_order_max[varname], expected_order; rtol)
+                    end
                 else
-                    @test isapprox(accuracy_order_rms, expected_order; rtol)
-                    @test isapprox(accuracy_order_max, expected_order; rtol)
+                    # If the order is too high, the test should fail. Check this so that we
+                    # know to revisit if something changes.
+                    @test_broken isapprox(accuracy_order_rms[varname], expected_order; rtol)
+                    @test_broken isapprox(accuracy_order_max[varname], expected_order; rtol)
+                    # Want to be sure that these failures are because the largest error was
+                    # small.
+                    @test error_rms[varname][1] < 2.0e-10
+                    @test error_max[varname][1] < 1.0e-9
                 end
-            else
-                # If the order is too high, the test should fail. Check this so that we
-                # know to revisit if something changes.
-                @test_broken isapprox(accuracy_order_rms, expected_order; rtol)
-                @test_broken isapprox(accuracy_order_max, expected_order; rtol)
-                # Want to be sure that these failures are because the largest error was
-                # small.
-                @test error_rms[1] < 2.0e-10
-                @test error_max[1] < 1.0e-9
             end
         end
     end
