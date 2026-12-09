@@ -1201,8 +1201,10 @@ block, it is called simultaneously on all blocks. It seems likely that this will
 true, but if it ever changes (i.e. different blocks doing totally different work), the
 debugging routines need to be updated.
 """
-@timeit_debug global_timer _block_synchronize(call_site::Union{Nothing,UInt64}) = begin
-    MPI.Barrier(comm_block[])
+@timeit_debug global_timer _block_synchronize(call_site::Union{Nothing,UInt64};
+                                              comm=comm_block[]) = begin
+    MPI.Barrier(comm)
+    comm_size = MPI.Comm_size(comm)
 
     @debug_block_synchronize_backtrace begin
         st = stacktrace()
@@ -1215,9 +1217,8 @@ debugging routines need to be updated.
         signaturestring = string([string(s.file, s.line) for s ∈ st]...)
 
         hash = sha256(signaturestring)
-        all_hashes = reshape(MPI.Allgather(hash, comm_block[]), length(hash),
-                             block_size[])
-        for i ∈ 1:block_size[]
+        all_hashes = reshape(MPI.Allgather(hash, comm), length(hash), comm_size)
+        for i ∈ 1:comm_size
             h = all_hashes[:, i]
             if h != hash
                 error("_block_synchronize() called inconsistently\n",
@@ -1232,7 +1233,7 @@ debugging routines need to be updated.
             error("Got call_site=nothing. This should not happen when debugging with "
                   * "@debug_block_synchronize_quick.")
         end
-        all_hashes = MPI.Allgather(call_site, comm_block[])
+        all_hashes = MPI.Allgather(call_site, comm)
         if !all(h -> h == all_hashes[1], all_hashes)
             error("_block_synchronize() called inconsistently")
         end
@@ -1322,7 +1323,7 @@ debugging routines need to be updated.
         _anysv_subblock_synchronize(missing)
         _anyzv_subblock_synchronize(missing)
 
-        MPI.Barrier(comm_block[])
+        MPI.Barrier(comm)
     end
 end
 
@@ -1353,13 +1354,15 @@ end
 """
 Internal function called by `anysv` synchronization macros.
 """
-function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
-    if comm_anysv_subblock[] == MPI.COMM_NULL
+function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64};
+                                     comm=comm_anysv_subblock[])
+    if comm == MPI.COMM_NULL
         # No synchronization to do for a null communicator
         return nothing
     end
 
-    MPI.Barrier(comm_anysv_subblock[])
+    MPI.Barrier(comm)
+    comm_size = MPI.Comm_size(comm)
 
     @debug_block_synchronize_backtrace begin
         st = stacktrace()
@@ -1372,9 +1375,8 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         signaturestring = string([string(s.file, s.line) for s ∈ st]...)
 
         hash = sha256(signaturestring)
-        all_hashes = reshape(MPI.Allgather(hash, comm_anysv_subblock[]), length(hash),
-                             MPI.Comm_size(comm_anysv_subblock[]))
-        for i ∈ 1:anysv_subblock_size[]
+        all_hashes = reshape(MPI.Allgather(hash, comm), length(hash), comm_size)
+        for i ∈ 1:comm_size
             h = all_hashes[:, i]
             if h != hash
                 error("_anysv_subblock_synchronize() called inconsistently\n",
@@ -1392,7 +1394,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         # If call_site===missing, then this function was called from inside
         # _block_synchronize(), and the call site was already checked there.
         if call_site !== missing
-            all_hashes = MPI.Allgather(call_site, comm_anysv_subblock[])
+            all_hashes = MPI.Allgather(call_site, comm)
             if !all(h -> h == all_hashes[1], all_hashes)
                 error("_anysv_subblock_synchronize() called inconsistently")
             end
@@ -1406,7 +1408,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         # * If an element is not written to, any rank can read it.
         # * If an element is written to, only the rank that writes to it should read it.
         #
-        # Check each array that was shared across comm_anysv_subblock[] as its
+        # Check each array that was shared across comm as its
         # communicator (global_anysv_debugmpisharedarray_store). Also check the slice of
         # each array shared across comm_block[] that may be accessed inside an anysv
         # region (i.e. the slice including only the r- and z-indices that are accessed
@@ -1455,7 +1457,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
                 continue
             end
 
-            debug_check_shared_array(array; comm=comm_anysv_subblock[])
+            debug_check_shared_array(array; comm=comm)
 
             @debug_detect_redundant_block_synchronize begin
                 # debug_detect_redundant_is_active[] is set to true at the beginning of
@@ -1466,8 +1468,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
                 # worth the effort to trim them down to the absolute minimum.
                 if debug_detect_redundant_is_active[]
 
-                    if !debug_check_shared_array(array; check_redundant=true,
-                                                 comm_anysv_subblock)
+                    if !debug_check_shared_array(array; check_redundant=true, comm)
                         # If there was a failure for at least one array, the previous
                         # _block_synchronize was necessary - if the previous call was not
                         # there, for this array array.is_read and array.is_written would
@@ -1497,7 +1498,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
                 # Check the previous call was unnecessary on all processes, not just
                 # this one
                 previous_was_unnecessary = MPI.Allreduce(previous_was_unnecessary,
-                                                         MPI.Op(&, Bool), comm_anysv_subblock[])
+                                                         MPI.Op(&, Bool), comm)
 
                 if (previous_was_unnecessary && global_size[] > 1)
                     # The intention of this debug block is to detect when calls to
@@ -1524,7 +1525,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
             end
         end
 
-        MPI.Barrier(comm_anysv_subblock[])
+        MPI.Barrier(comm)
     end
 end
 
@@ -1555,13 +1556,15 @@ end
 """
 Internal function called by `anyzv` synchronization macros.
 """
-function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
-    if comm_anyzv_subblock[] == MPI.COMM_NULL
+function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64};
+                                     comm=comm_anyzv_subblock[])
+    if comm == MPI.COMM_NULL
         # No synchronization to do for a null communicator
         return nothing
     end
 
-    MPI.Barrier(comm_anyzv_subblock[])
+    MPI.Barrier(comm)
+    comm_size = MPI.Comm_size(comm)
 
     @debug_block_synchronize_backtrace begin
         st = stacktrace()
@@ -1574,9 +1577,8 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         signaturestring = string([string(s.file, s.line) for s ∈ st]...)
 
         hash = sha256(signaturestring)
-        all_hashes = reshape(MPI.Allgather(hash, comm_anyzv_subblock[]), length(hash),
-                             MPI.Comm_size(comm_anyzv_subblock[]))
-        for i ∈ 1:anyzv_subblock_size[]
+        all_hashes = reshape(MPI.Allgather(hash, comm), length(hash), comm_size)
+        for i ∈ 1:comm_size
             h = all_hashes[:, i]
             if h != hash
                 error("_anyzv_subblock_synchronize() called inconsistently\n",
@@ -1594,7 +1596,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         # If call_site===missing, then this function was called from inside
         # _block_synchronize(), and the call site was already checked there.
         if call_site !== missing
-            all_hashes = MPI.Allgather(call_site, comm_anyzv_subblock[])
+            all_hashes = MPI.Allgather(call_site, comm)
             if !all(h -> h == all_hashes[1], all_hashes)
                 error("_anyzv_subblock_synchronize() called inconsistently")
             end
@@ -1608,7 +1610,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         # * If an element is not written to, any rank can read it.
         # * If an element is written to, only the rank that writes to it should read it.
         #
-        # Check each array that was shared across comm_anyzv_subblock[] as its
+        # Check each array that was shared across comm as its
         # communicator (global_anyzv_debugmpisharedarray_store). Also check the slice of
         # each array shared across comm_block[] that may be accessed inside an anyzv
         # region (i.e. the slice including only the r-indices that are accessed inside the
@@ -1650,7 +1652,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
                 continue
             end
 
-            debug_check_shared_array(array; comm=comm_anyzv_subblock[])
+            debug_check_shared_array(array; comm=comm)
 
             @debug_detect_redundant_block_synchronize begin
                 # debug_detect_redundant_is_active[] is set to true at the beginning of
@@ -1661,8 +1663,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
                 # worth the effort to trim them down to the absolute minimum.
                 if debug_detect_redundant_is_active[]
 
-                    if !debug_check_shared_array(array; check_redundant=true,
-                                                 comm_anyzv_subblock)
+                    if !debug_check_shared_array(array; check_redundant=true, comm)
                         # If there was a failure for at least one array, the previous
                         # _block_synchronize was necessary - if the previous call was not
                         # there, for this array array.is_read and array.is_written would
@@ -1692,7 +1693,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
                 # Check the previous call was unnecessary on all processes, not just
                 # this one
                 previous_was_unnecessary = MPI.Allreduce(previous_was_unnecessary,
-                                                         MPI.Op(&, Bool), comm_anyzv_subblock[])
+                                                         MPI.Op(&, Bool), comm)
 
                 if (previous_was_unnecessary && global_size[] > 1)
                     # The intention of this debug block is to detect when calls to
@@ -1719,7 +1720,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
             end
         end
 
-        MPI.Barrier(comm_anyzv_subblock[])
+        MPI.Barrier(comm)
     end
 end
 
