@@ -181,27 +181,6 @@ struct scratch_dummy_arrays
     # needs to be shared memory
     buffer_vpavperpzrs_1::MPISharedArray{mk_float,5}
     buffer_vpavperpzrs_2::MPISharedArray{mk_float,5}
-    # buffers to hold moment quantities for implicit solves
-    implicit_buffer_z_1::MPISharedArray{mk_float,1}
-    implicit_buffer_z_2::MPISharedArray{mk_float,1}
-    implicit_buffer_z_3::MPISharedArray{mk_float,1}
-    implicit_buffer_z_4::MPISharedArray{mk_float,1}
-    implicit_buffer_z_5::MPISharedArray{mk_float,1}
-    implicit_buffer_z_6::MPISharedArray{mk_float,1}
-    # buffers to hold electron for implicit solves
-    implicit_buffer_vpavperpz_1::MPISharedArray{mk_float,3}
-    implicit_buffer_vpavperpz_2::MPISharedArray{mk_float,3}
-    implicit_buffer_vpavperpz_3::MPISharedArray{mk_float,3}
-    implicit_buffer_vpavperpz_4::MPISharedArray{mk_float,3}
-    implicit_buffer_vpavperpz_5::MPISharedArray{mk_float,3}
-    implicit_buffer_vpavperpz_6::MPISharedArray{mk_float,3}
-    # buffers to hold ion pdf for implicit solves
-    implicit_buffer_vpavperpzrs_1::MPISharedArray{mk_float,5}
-    implicit_buffer_vpavperpzrs_2::MPISharedArray{mk_float,5}
-    implicit_buffer_vpavperpzrs_3::MPISharedArray{mk_float,5}
-    implicit_buffer_vpavperpzrs_4::MPISharedArray{mk_float,5}
-    implicit_buffer_vpavperpzrs_5::MPISharedArray{mk_float,5}
-    implicit_buffer_vpavperpzrs_6::MPISharedArray{mk_float,5}
 
     buffer_vzvrvzetazsn_1::MPISharedArray{mk_float,5}
     buffer_vzvrvzetazsn_2::MPISharedArray{mk_float,5}
@@ -609,6 +588,11 @@ function setup_time_info(t_input, n_variables, code_time, dt_reload,
                      use_stopnow, debug_io, electron_t_params)
 end
 
+struct ion_precon{Tpretype,Tprecon} <: preconditioner_info_type
+    preconditioner_type::Tpretype
+    preconditioners::Tprecon
+end
+
 function get_ion_preconditioners(preconditioner_type, coords, outer_coords;
                                  boundary_skip_funcs::BSF=nothing) where {BSF}
     coord_sizes = Tuple(isa(c, coordinate) ? c.n : c for c ∈ coords)
@@ -621,12 +605,12 @@ function get_ion_preconditioners(preconditioner_type, coords, outer_coords;
         preconditioners = [lu(sparse(1.0*I, total_size_coords, total_size_coords))
                            for _ ∈ CartesianIndices(reverse(outer_coord_sizes))]
     elseif preconditioner_type === Val(:none)
-        preconditioners = nothing
+        return nothing
     else
         error("Unrecognised preconditioner_type=$preconditioner_type")
     end
 
-    return preconditioners
+    return ion_precon(preconditioner_type, preconditioners)
 end
 
 function get_nl_solver_params(t_params, input_dict, composition, num_diss_params, r, z,
@@ -647,6 +631,7 @@ function get_nl_solver_params(t_params, input_dict, composition, num_diss_params
         preconditioner_update_interval=300,
         total_its_soft_limit=50,
         adi_precon_iterations=1,
+        full_vector_norm=false,
        )
 
     nl_solver_input = Dict_to_NamedTuple(nl_solver_section)
@@ -662,7 +647,7 @@ function get_nl_solver_params(t_params, input_dict, composition, num_diss_params
     if t_params.kinetic_electron_solver ∈ (implicit_time_evolving,
                                            implicit_p_implicit_pseudotimestep,
                                            implicit_steady_state)
-        electron_coords = (vpa=vpa, vperp=vperp, z=z)
+        electron_pdf_coords = (vpa=vpa, vperp=vperp, z=z)
         electron_outer_coords = (r,)
         electron_spectral = (vpa=vpa_spectral, vperp=vperp_spectral, z=z_spectral)
         if z.periodic && z.nrank == 1 &&
@@ -716,16 +701,14 @@ function get_nl_solver_params(t_params, input_dict, composition, num_diss_params
         electron_precon = get_electron_preconditioners(t_params.electron_preconditioner_type,
                                                        nl_solver_input,
                                                        num_diss_params.electron,
-                                                       electron_coords,
+                                                       electron_pdf_coords,
                                                        electron_outer_coords,
                                                        electron_spectral;
                                                        boundary_skip_funcs=boundary_skip_funcs)
         nl_solver_electron_advance_params =
-            setup_nonlinear_solve(nl_solver_input, reverse(electron_coords),
-                                  electron_outer_coords; anyzv_region=true,
-                                  electron_p_pdf_solve=true,
-                                  preconditioner_type=t_params.electron_preconditioner_type,
-                                  preconditioners=electron_precon)
+            setup_nonlinear_solve(nl_solver_input, ((z=z,), reverse(electron_pdf_coords));
+                                  anyzv_region=true,
+                                  preconditioner_info=electron_precon)
     else
         nl_solver_electron_advance_params = nothing
     end
@@ -735,11 +718,10 @@ function get_nl_solver_params(t_params, input_dict, composition, num_diss_params
         ion_outer_coords = ()
         ion_precon_type = Val(:none)
         nl_solver_ion_advance_params =
-            setup_nonlinear_solve(nl_solver_input, reverse(ion_coords), ion_outer_coords;
-                                  preconditioner_type=ion_precon_type,
-                                  preconditioners=get_ion_preconditioners(ion_precon_type,
-                                                                          ion_coords,
-                                                                          ion_outer_coords))
+            setup_nonlinear_solve(nl_solver_input, reverse(ion_coords);
+                                  preconditioner_info=get_ion_preconditioners(ion_precon_type,
+                                                                              ion_coords,
+                                                                              ion_outer_coords))
     else
         nl_solver_ion_advance_params = nothing
     end
@@ -751,11 +733,11 @@ function get_nl_solver_params(t_params, input_dict, composition, num_diss_params
         vpa_outer_coords = (vperp, z, r, composition.n_ion_species)
         vpa_precon_type = Val(:none)
         nl_solver_vpa_advection_params =
-            setup_nonlinear_solve(nl_solver_input, vpa_coords, vpa_outer_coords;
-                                  serial_solve=true, preconditioner_type=vpa_precon_type,
-                                  preconditioners=get_ion_preconditioners(vpa_precon_type,
-                                                                          vpa_coords,
-                                                                          vpa_outer_coords))
+            setup_nonlinear_solve(nl_solver_input, vpa_coords;
+                                  serial_solve=true,
+                                  preconditioner_info=get_ion_preconditioners(vpa_precon_type,
+                                                                              vpa_coords,
+                                                                              vpa_outer_coords))
     else
         nl_solver_vpa_advection_params = nothing
     end
@@ -1923,54 +1905,6 @@ function setup_dummy_and_buffer_arrays(r, z, vpa, vperp, vz, vr, vzeta, composit
     buffer_vpavperpr_5 = allocate_shared_float(vpa, vperp, r)
     buffer_vpavperpr_6 = allocate_shared_float(vpa, vperp, r)
 
-    if t_params.kinetic_electron_solver ∈ (implicit_time_evolving,
-                                           implicit_p_implicit_pseudotimestep,
-                                           implicit_steady_state)
-        implicit_buffer_z_1 = allocate_shared_float(z; comm=comm_anyzv_subblock[])
-        implicit_buffer_z_2 = allocate_shared_float(z; comm=comm_anyzv_subblock[])
-        implicit_buffer_z_3 = allocate_shared_float(z; comm=comm_anyzv_subblock[])
-        implicit_buffer_z_4 = allocate_shared_float(z; comm=comm_anyzv_subblock[])
-        implicit_buffer_z_5 = allocate_shared_float(z; comm=comm_anyzv_subblock[])
-        implicit_buffer_z_6 = allocate_shared_float(z; comm=comm_anyzv_subblock[])
-
-        implicit_buffer_vpavperpz_1 = allocate_shared_float(vpa, vperp, z; comm=comm_anyzv_subblock[])
-        implicit_buffer_vpavperpz_2 = allocate_shared_float(vpa, vperp, z; comm=comm_anyzv_subblock[])
-        implicit_buffer_vpavperpz_3 = allocate_shared_float(vpa, vperp, z; comm=comm_anyzv_subblock[])
-        implicit_buffer_vpavperpz_4 = allocate_shared_float(vpa, vperp, z; comm=comm_anyzv_subblock[])
-        implicit_buffer_vpavperpz_5 = allocate_shared_float(vpa, vperp, z; comm=comm_anyzv_subblock[])
-        implicit_buffer_vpavperpz_6 = allocate_shared_float(vpa, vperp, z; comm=comm_anyzv_subblock[])
-    else
-        implicit_buffer_z_1 = allocate_shared_float(:implicit_buffer=>0)
-        implicit_buffer_z_2 = allocate_shared_float(:implicit_buffer=>0)
-        implicit_buffer_z_3 = allocate_shared_float(:implicit_buffer=>0)
-        implicit_buffer_z_4 = allocate_shared_float(:implicit_buffer=>0)
-        implicit_buffer_z_5 = allocate_shared_float(:implicit_buffer=>0)
-        implicit_buffer_z_6 = allocate_shared_float(:implicit_buffer=>0)
-
-        implicit_buffer_vpavperpz_1 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpz_2 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpz_3 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpz_4 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpz_5 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpz_6 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-    end
-
-    if t_params.implicit_ion_advance
-        implicit_buffer_vpavperpzrs_1 = allocate_shared_float(vpa, vperp, z, r, composition.ion_species_coord)
-        implicit_buffer_vpavperpzrs_2 = allocate_shared_float(vpa, vperp, z, r, composition.ion_species_coord)
-        implicit_buffer_vpavperpzrs_3 = allocate_shared_float(vpa, vperp, z, r, composition.ion_species_coord)
-        implicit_buffer_vpavperpzrs_4 = allocate_shared_float(vpa, vperp, z, r, composition.ion_species_coord)
-        implicit_buffer_vpavperpzrs_5 = allocate_shared_float(vpa, vperp, z, r, composition.ion_species_coord)
-        implicit_buffer_vpavperpzrs_6 = allocate_shared_float(vpa, vperp, z, r, composition.ion_species_coord)
-    else
-        implicit_buffer_vpavperpzrs_1 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpzrs_2 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpzrs_3 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpzrs_4 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpzrs_5 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpzrs_6 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-    end
-
     buffer_vzvrvzetazsn_1 = allocate_shared_float(vz, vr, vzeta, z, composition.neutral_species_coord)
     buffer_vzvrvzetazsn_2 = allocate_shared_float(vz, vr, vzeta, z, composition.neutral_species_coord)
     buffer_vzvrvzetazsn_3 = allocate_shared_float(vz, vr, vzeta, z, composition.neutral_species_coord)
@@ -2005,9 +1939,6 @@ function setup_dummy_and_buffer_arrays(r, z, vpa, vperp, vz, vr, vzeta, composit
         buffer_vpavperpzs_1,buffer_vpavperpzs_2,buffer_vpavperpzs_3,buffer_vpavperpzs_4,buffer_vpavperpzs_5,buffer_vpavperpzs_6,
         buffer_vpavperprs_1,buffer_vpavperprs_2,buffer_vpavperprs_3,buffer_vpavperprs_4,buffer_vpavperprs_5,buffer_vpavperprs_6,
         buffer_vpavperpzrs_1,buffer_vpavperpzrs_2,
-        implicit_buffer_z_1,implicit_buffer_z_2,implicit_buffer_z_3,implicit_buffer_z_4,implicit_buffer_z_5,implicit_buffer_z_6,
-        implicit_buffer_vpavperpz_1,implicit_buffer_vpavperpz_2,implicit_buffer_vpavperpz_3,implicit_buffer_vpavperpz_4,implicit_buffer_vpavperpz_5,implicit_buffer_vpavperpz_6,
-        implicit_buffer_vpavperpzrs_1,implicit_buffer_vpavperpzrs_2,implicit_buffer_vpavperpzrs_3,implicit_buffer_vpavperpzrs_4,implicit_buffer_vpavperpzrs_5,implicit_buffer_vpavperpzrs_6,
         buffer_vzvrvzetazsn_1,buffer_vzvrvzetazsn_2,buffer_vzvrvzetazsn_3,buffer_vzvrvzetazsn_4,buffer_vzvrvzetazsn_5,buffer_vzvrvzetazsn_6,
         buffer_vzvrvzetarsn_1,buffer_vzvrvzetarsn_2,buffer_vzvrvzetarsn_3,buffer_vzvrvzetarsn_4,buffer_vzvrvzetarsn_5,buffer_vzvrvzetarsn_6,
         buffer_vzvrvzetazrsn_1, buffer_vzvrvzetazrsn_2,
@@ -2365,10 +2296,6 @@ function time_advance!(pdf, scratch, scratch_implicit, scratch_electron, t_param
                 if found_nan != 0
                     finish_now = true
                 end
-
-                # Do MPI communication to add up counters from different processes, where
-                # necessary.
-                gather_nonlinear_solver_counters!(nl_solver_params)
 
                 time_for_run = to_minutes(now() - start_time)
             end
@@ -4664,22 +4591,13 @@ Do a backward-Euler timestep for all terms in the ion kinetic equation.
     left_preconditioner = identity
     right_preconditioner = identity
 
-    # Buffers
-    # Note vpa,scratch is used by advance_f!, so we cannot use it here.
-    residual = scratch_dummy.implicit_buffer_vpavperpzrs_2
-    delta_x = scratch_dummy.implicit_buffer_vpavperpzrs_3
-    rhs_delta = scratch_dummy.implicit_buffer_vpavperpzrs_4
-    v = scratch_dummy.implicit_buffer_vpavperpzrs_5
-    w = scratch_dummy.implicit_buffer_vpavperpzrs_6
-
     # Using the forward-Euler step seems (in at least one case) to slightly
     # increase the number of iterations, so skip this.
     ## Use forward-Euler step for initial guess
     #residual_func!(residual, this_f_out)
     #this_f_out .+= residual
 
-    success = newton_solve!(fvec_out.pdf, residual_func!, residual, delta_x,
-                            rhs_delta, v, w, nl_solver_params, coords=coords,
+    success = newton_solve!(fvec_out.pdf, residual_func!, nl_solver_params;
                             left_preconditioner=left_preconditioner,
                             right_preconditioner=right_preconditioner)
 
