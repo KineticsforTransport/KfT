@@ -181,27 +181,6 @@ struct scratch_dummy_arrays
     # needs to be shared memory
     buffer_vpavperpzrs_1::MPISharedArray{mk_float,5}
     buffer_vpavperpzrs_2::MPISharedArray{mk_float,5}
-    # buffers to hold moment quantities for implicit solves
-    implicit_buffer_z_1::MPISharedArray{mk_float,1}
-    implicit_buffer_z_2::MPISharedArray{mk_float,1}
-    implicit_buffer_z_3::MPISharedArray{mk_float,1}
-    implicit_buffer_z_4::MPISharedArray{mk_float,1}
-    implicit_buffer_z_5::MPISharedArray{mk_float,1}
-    implicit_buffer_z_6::MPISharedArray{mk_float,1}
-    # buffers to hold electron for implicit solves
-    implicit_buffer_vpavperpz_1::MPISharedArray{mk_float,3}
-    implicit_buffer_vpavperpz_2::MPISharedArray{mk_float,3}
-    implicit_buffer_vpavperpz_3::MPISharedArray{mk_float,3}
-    implicit_buffer_vpavperpz_4::MPISharedArray{mk_float,3}
-    implicit_buffer_vpavperpz_5::MPISharedArray{mk_float,3}
-    implicit_buffer_vpavperpz_6::MPISharedArray{mk_float,3}
-    # buffers to hold ion pdf for implicit solves
-    implicit_buffer_vpavperpzrs_1::MPISharedArray{mk_float,5}
-    implicit_buffer_vpavperpzrs_2::MPISharedArray{mk_float,5}
-    implicit_buffer_vpavperpzrs_3::MPISharedArray{mk_float,5}
-    implicit_buffer_vpavperpzrs_4::MPISharedArray{mk_float,5}
-    implicit_buffer_vpavperpzrs_5::MPISharedArray{mk_float,5}
-    implicit_buffer_vpavperpzrs_6::MPISharedArray{mk_float,5}
 
     buffer_vzvrvzetazsn_1::MPISharedArray{mk_float,5}
     buffer_vzvrvzetazsn_2::MPISharedArray{mk_float,5}
@@ -1926,54 +1905,6 @@ function setup_dummy_and_buffer_arrays(r, z, vpa, vperp, vz, vr, vzeta, composit
     buffer_vpavperpr_5 = allocate_shared_float(vpa, vperp, r)
     buffer_vpavperpr_6 = allocate_shared_float(vpa, vperp, r)
 
-    if t_params.kinetic_electron_solver ∈ (implicit_time_evolving,
-                                           implicit_p_implicit_pseudotimestep,
-                                           implicit_steady_state)
-        implicit_buffer_z_1 = allocate_shared_float(z; comm=comm_anyzv_subblock[])
-        implicit_buffer_z_2 = allocate_shared_float(z; comm=comm_anyzv_subblock[])
-        implicit_buffer_z_3 = allocate_shared_float(z; comm=comm_anyzv_subblock[])
-        implicit_buffer_z_4 = allocate_shared_float(z; comm=comm_anyzv_subblock[])
-        implicit_buffer_z_5 = allocate_shared_float(z; comm=comm_anyzv_subblock[])
-        implicit_buffer_z_6 = allocate_shared_float(z; comm=comm_anyzv_subblock[])
-
-        implicit_buffer_vpavperpz_1 = allocate_shared_float(vpa, vperp, z; comm=comm_anyzv_subblock[])
-        implicit_buffer_vpavperpz_2 = allocate_shared_float(vpa, vperp, z; comm=comm_anyzv_subblock[])
-        implicit_buffer_vpavperpz_3 = allocate_shared_float(vpa, vperp, z; comm=comm_anyzv_subblock[])
-        implicit_buffer_vpavperpz_4 = allocate_shared_float(vpa, vperp, z; comm=comm_anyzv_subblock[])
-        implicit_buffer_vpavperpz_5 = allocate_shared_float(vpa, vperp, z; comm=comm_anyzv_subblock[])
-        implicit_buffer_vpavperpz_6 = allocate_shared_float(vpa, vperp, z; comm=comm_anyzv_subblock[])
-    else
-        implicit_buffer_z_1 = allocate_shared_float(:implicit_buffer=>0)
-        implicit_buffer_z_2 = allocate_shared_float(:implicit_buffer=>0)
-        implicit_buffer_z_3 = allocate_shared_float(:implicit_buffer=>0)
-        implicit_buffer_z_4 = allocate_shared_float(:implicit_buffer=>0)
-        implicit_buffer_z_5 = allocate_shared_float(:implicit_buffer=>0)
-        implicit_buffer_z_6 = allocate_shared_float(:implicit_buffer=>0)
-
-        implicit_buffer_vpavperpz_1 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpz_2 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpz_3 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpz_4 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpz_5 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpz_6 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-    end
-
-    if t_params.implicit_ion_advance
-        implicit_buffer_vpavperpzrs_1 = allocate_shared_float(vpa, vperp, z, r, composition.ion_species_coord)
-        implicit_buffer_vpavperpzrs_2 = allocate_shared_float(vpa, vperp, z, r, composition.ion_species_coord)
-        implicit_buffer_vpavperpzrs_3 = allocate_shared_float(vpa, vperp, z, r, composition.ion_species_coord)
-        implicit_buffer_vpavperpzrs_4 = allocate_shared_float(vpa, vperp, z, r, composition.ion_species_coord)
-        implicit_buffer_vpavperpzrs_5 = allocate_shared_float(vpa, vperp, z, r, composition.ion_species_coord)
-        implicit_buffer_vpavperpzrs_6 = allocate_shared_float(vpa, vperp, z, r, composition.ion_species_coord)
-    else
-        implicit_buffer_vpavperpzrs_1 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpzrs_2 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpzrs_3 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpzrs_4 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpzrs_5 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-        implicit_buffer_vpavperpzrs_6 = allocate_shared_float(:implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0, :implicit_buffer=>0)
-    end
-
     buffer_vzvrvzetazsn_1 = allocate_shared_float(vz, vr, vzeta, z, composition.neutral_species_coord)
     buffer_vzvrvzetazsn_2 = allocate_shared_float(vz, vr, vzeta, z, composition.neutral_species_coord)
     buffer_vzvrvzetazsn_3 = allocate_shared_float(vz, vr, vzeta, z, composition.neutral_species_coord)
@@ -2008,9 +1939,6 @@ function setup_dummy_and_buffer_arrays(r, z, vpa, vperp, vz, vr, vzeta, composit
         buffer_vpavperpzs_1,buffer_vpavperpzs_2,buffer_vpavperpzs_3,buffer_vpavperpzs_4,buffer_vpavperpzs_5,buffer_vpavperpzs_6,
         buffer_vpavperprs_1,buffer_vpavperprs_2,buffer_vpavperprs_3,buffer_vpavperprs_4,buffer_vpavperprs_5,buffer_vpavperprs_6,
         buffer_vpavperpzrs_1,buffer_vpavperpzrs_2,
-        implicit_buffer_z_1,implicit_buffer_z_2,implicit_buffer_z_3,implicit_buffer_z_4,implicit_buffer_z_5,implicit_buffer_z_6,
-        implicit_buffer_vpavperpz_1,implicit_buffer_vpavperpz_2,implicit_buffer_vpavperpz_3,implicit_buffer_vpavperpz_4,implicit_buffer_vpavperpz_5,implicit_buffer_vpavperpz_6,
-        implicit_buffer_vpavperpzrs_1,implicit_buffer_vpavperpzrs_2,implicit_buffer_vpavperpzrs_3,implicit_buffer_vpavperpzrs_4,implicit_buffer_vpavperpzrs_5,implicit_buffer_vpavperpzrs_6,
         buffer_vzvrvzetazsn_1,buffer_vzvrvzetazsn_2,buffer_vzvrvzetazsn_3,buffer_vzvrvzetazsn_4,buffer_vzvrvzetazsn_5,buffer_vzvrvzetazsn_6,
         buffer_vzvrvzetarsn_1,buffer_vzvrvzetarsn_2,buffer_vzvrvzetarsn_3,buffer_vzvrvzetarsn_4,buffer_vzvrvzetarsn_5,buffer_vzvrvzetarsn_6,
         buffer_vzvrvzetazrsn_1, buffer_vzvrvzetazrsn_2,
@@ -4663,22 +4591,13 @@ Do a backward-Euler timestep for all terms in the ion kinetic equation.
     left_preconditioner = identity
     right_preconditioner = identity
 
-    # Buffers
-    # Note vpa,scratch is used by advance_f!, so we cannot use it here.
-    residual = scratch_dummy.implicit_buffer_vpavperpzrs_2
-    delta_x = scratch_dummy.implicit_buffer_vpavperpzrs_3
-    rhs_delta = scratch_dummy.implicit_buffer_vpavperpzrs_4
-    v = scratch_dummy.implicit_buffer_vpavperpzrs_5
-    w = scratch_dummy.implicit_buffer_vpavperpzrs_6
-
     # Using the forward-Euler step seems (in at least one case) to slightly
     # increase the number of iterations, so skip this.
     ## Use forward-Euler step for initial guess
     #residual_func!(residual, this_f_out)
     #this_f_out .+= residual
 
-    success = newton_solve!(fvec_out.pdf, residual_func!, residual, delta_x,
-                            rhs_delta, v, w, nl_solver_params;
+    success = newton_solve!(fvec_out.pdf, residual_func!, nl_solver_params;
                             left_preconditioner=left_preconditioner,
                             right_preconditioner=right_preconditioner)
 

@@ -90,34 +90,13 @@ function linear_test()
 
         if serial_solve
             x = allocate_float(:vpa=>n)
-            residual = allocate_float(:vpa=>n)
-            delta_x = allocate_float(:vpa=>n)
-            rhs_delta = allocate_float(:vpa=>n)
-            v = allocate_float(:vpa=>n)
-            w = allocate_float(:vpa=>n)
-
             x .= 0.0
-            residual .= 0.0
-            delta_x .= 0.0
-            rhs_delta .= 0.0
-            v .= 0.0
-            w .= 0.0
         else
             x = allocate_shared_float(:z=>n)
-            residual = allocate_shared_float(:z=>n)
-            delta_x = allocate_shared_float(:z=>n)
-            rhs_delta = allocate_shared_float(:z=>n)
-            v = allocate_shared_float(:z=>n)
-            w = allocate_shared_float(:z=>n)
 
             @begin_serial_region()
             @serial_region begin
                 x .= 0.0
-                residual .= 0.0
-                delta_x .= 0.0
-                rhs_delta .= 0.0
-                v .= 0.0
-                w .= 0.0
             end
         end
 
@@ -131,7 +110,7 @@ function linear_test()
         if !serial_solve
             @begin_r_anyzv_region()
         end
-        newton_solve!(x, rhs_func!, residual, delta_x, rhs_delta, v, w, nl_solver_params)
+        newton_solve!(x, rhs_func!, nl_solver_params)
 
         if serial_solve
             x_direct = A \ b
@@ -226,36 +205,16 @@ function nonlinear_test()
 
         if serial_solve
             x = allocate_float(:vpa=>n)
-            residual = allocate_float(:vpa=>n)
-            delta_x = allocate_float(:vpa=>n)
-            rhs_delta = allocate_float(:vpa=>n)
-            v = allocate_float(:vpa=>n)
-            w = allocate_float(:vpa=>n)
         else
             x = allocate_shared_float(:z=>n)
-            residual = allocate_shared_float(:z=>n)
-            delta_x = allocate_shared_float(:z=>n)
-            rhs_delta = allocate_shared_float(:z=>n)
-            v = allocate_shared_float(:z=>n)
-            w = allocate_shared_float(:z=>n)
         end
 
         if serial_solve
             x .= 1.0
-            residual .= 0.0
-            delta_x .= 0.0
-            rhs_delta .= 0.0
-            v .= 0.0
-            w .= 0.0
         else
             @begin_serial_region()
             @serial_region begin
                 x .= 1.0
-                residual .= 0.0
-                delta_x .= 0.0
-                rhs_delta .= 0.0
-                v .= 0.0
-                w .= 0.0
             end
         end
 
@@ -269,8 +228,9 @@ function nonlinear_test()
         if !serial_solve
             @begin_r_anyzv_region()
         end
-        newton_solve!(x, rhs_func!, residual, delta_x, rhs_delta, v, w, nl_solver_params)
+        newton_solve!(x, rhs_func!, nl_solver_params)
 
+        residual = nl_solver_params.residual[1]
         rhs_func!(residual, x)
 
         if serial_solve
@@ -369,36 +329,16 @@ function nonlinear_preconditioning_test()
 
         if serial_solve
             x = allocate_float(:vpa=>n)
-            residual = allocate_float(:vpa=>n)
-            delta_x = allocate_float(:vpa=>n)
-            rhs_delta = allocate_float(:vpa=>n)
-            v = allocate_float(:vpa=>n)
-            w = allocate_float(:vpa=>n)
         else
             x = allocate_shared_float(:z=>n)
-            residual = allocate_shared_float(:z=>n)
-            delta_x = allocate_shared_float(:z=>n)
-            rhs_delta = allocate_shared_float(:z=>n)
-            v = allocate_shared_float(:z=>n)
-            w = allocate_shared_float(:z=>n)
         end
 
         if serial_solve
             x .= 1.0
-            residual .= 0.0
-            delta_x .= 0.0
-            rhs_delta .= 0.0
-            v .= 0.0
-            w .= 0.0
         else
             @begin_serial_region()
             @serial_region begin
                 x .= 1.0
-                residual .= 0.0
-                delta_x .= 0.0
-                rhs_delta .= 0.0
-                v .= 0.0
-                w .= 0.0
             end
         end
 
@@ -461,11 +401,12 @@ function nonlinear_preconditioning_test()
         if !serial_solve
             @begin_r_anyzv_region()
         end
-        newton_solve!(x, rhs_func!, residual, delta_x, rhs_delta, v, w, nl_solver_params;
+        newton_solve!(x, rhs_func!, nl_solver_params;
                       left_preconditioner=left_preconditioner,
                       right_preconditioner=right_preconditioner,
                       recalculate_preconditioner=recalculate_preconditioner)
 
+        residual = nl_solver_params.residual[1]
         rhs_func!(residual, x)
 
         if serial_solve

@@ -2322,18 +2322,8 @@ pressure \$p_{e∥}\$.
                                                 z_spectral, vperp_spectral, vpa_spectral,
                                                 z_advect, vpa_advect, num_diss_params, ir)
 
-    residual = (scratch_dummy.implicit_buffer_z_1, scratch_dummy.implicit_buffer_vpavperpz_1)
-    delta_x = (scratch_dummy.implicit_buffer_z_2,
-               scratch_dummy.implicit_buffer_vpavperpz_2)
-    rhs_delta = (scratch_dummy.implicit_buffer_z_3,
-                 scratch_dummy.implicit_buffer_vpavperpz_3)
-    v = (scratch_dummy.implicit_buffer_z_4,
-         scratch_dummy.implicit_buffer_vpavperpz_4)
-    w = (scratch_dummy.implicit_buffer_z_5,
-         scratch_dummy.implicit_buffer_vpavperpz_5)
-
     newton_success = newton_solve!((electron_p_new, f_electron_new), residual_func!,
-                                   residual, delta_x, rhs_delta, v, w, nl_solver_params;
+                                   nl_solver_params;
                                    left_preconditioner=left_preconditioner,
                                    right_preconditioner=right_preconditioner)
 
@@ -2440,19 +2430,7 @@ to allow the outer r-loop to be parallelised.
                                                     z_advect, vpa_advect, num_diss_params,
                                                     ir)
 
-        residual = (scratch_dummy.implicit_buffer_z_1,
-                    scratch_dummy.implicit_buffer_vpavperpz_1)
-        delta_x = (scratch_dummy.implicit_buffer_z_2,
-                   scratch_dummy.implicit_buffer_vpavperpz_2)
-        rhs_delta = (scratch_dummy.implicit_buffer_z_3,
-                     scratch_dummy.implicit_buffer_vpavperpz_3)
-        v = (scratch_dummy.implicit_buffer_z_4,
-             scratch_dummy.implicit_buffer_vpavperpz_4)
-        w = (scratch_dummy.implicit_buffer_z_5,
-             scratch_dummy.implicit_buffer_vpavperpz_5)
-
-        newton_success = newton_solve!((p, f_electron), residual_func!, residual, delta_x,
-                                       rhs_delta, v, w, nl_solver_params;
+        newton_success = newton_solve!((p, f_electron), residual_func!, nl_solver_params;
                                        left_preconditioner=nothing,
                                        right_preconditioner=nothing,
                                        recalculate_preconditioner=recalculate_preconditioner!)

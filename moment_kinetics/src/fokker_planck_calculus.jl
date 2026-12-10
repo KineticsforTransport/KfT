@@ -344,11 +344,6 @@ struct fokkerplanck_weakform_arrays_struct{M <: AbstractSparseArray{mk_float,mk_
     rhs_advection::MPISharedArray{mk_float,2}
     # dummy arrays for Jacobian-Free-Newton-Krylov solver
     Fnew::MPISharedArray{mk_float,2}
-    Fresidual::MPISharedArray{mk_float,2}
-    F_delta_x::MPISharedArray{mk_float,2}
-    F_rhs_delta::MPISharedArray{mk_float,2}
-    Fv::MPISharedArray{mk_float,2}
-    Fw::MPISharedArray{mk_float,2}
     parallelised_2d_loop_vperp_indices::UnitRange{Int64}
     parallelised_2d_loop_vpa_indices::UnitRange{Int64}
 end

@@ -307,14 +307,6 @@ end
                 apply_bc!(residual)
             end
 
-            # Buffers
-            # Note vpa,scratch is used by advance_f!, so we cannot use it here.
-            residual = vpa.scratch2
-            delta_x = vpa.scratch3
-            rhs_delta = vpa.scratch4
-            v = vpa.scratch5
-            w = vpa.scratch6
-
             # Use forward-Euler step for initial guess
             # By passing this_f_out, which is equal to f_old at this point, the 'residual'
             # is
@@ -323,8 +315,7 @@ end
             residual_func!(residual, this_f_out)
             this_f_out .-= residual
 
-            success = newton_solve!(this_f_out, residual_func!, residual, delta_x,
-                                    rhs_delta, v, w, nl_solver_params,
+            success = newton_solve!(this_f_out, residual_func!, nl_solver_params,
                                     left_preconditioner=left_preconditioner,
                                     right_preconditioner=right_preconditioner)
             if !success

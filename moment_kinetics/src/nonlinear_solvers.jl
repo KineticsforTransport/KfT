@@ -41,7 +41,7 @@ using MPI
 
 abstract type preconditioner_info_type end
 
-struct nl_solver_info{TH,TV,Tcsg,Tprecon<:Union{preconditioner_info_type,Nothing},Towned}
+struct nl_solver_info{TH,Tbuff,TV,Tcsg,Tprecon<:Union{preconditioner_info_type,Nothing},Towned}
     rtol::mk_float
     atol::mk_float
     nonlinear_max_iterations::mk_int
@@ -53,6 +53,11 @@ struct nl_solver_info{TH,TV,Tcsg,Tprecon<:Union{preconditioner_info_type,Nothing
     c::Tcsg
     s::Tcsg
     g::Tcsg
+    residual::Tbuff
+    delta_x::Tbuff
+    rhs_delta::Tbuff
+    v::Tbuff
+    w::Tbuff
     V::TV
     n_solves::Base.RefValue{mk_int}
     nonlinear_iterations::Base.RefValue{mk_int}
@@ -120,6 +125,21 @@ function setup_nonlinear_solve(nl_solver_input, coords;
     c .= 0.0
     s .= 0.0
     g .= 0.0
+    function get_buffer()
+        return map(coords) do c_unk
+            if shared_comm == MPI.COMM_SELF
+                coord_sizes = Tuple(isa(coord, coordinate) ? coord.n : coord for coord ∈ c_unk)
+                return allocate_float(reverse(coord_sizes)...)
+            else
+                return allocate_shared_float(reverse(c_unk)...; comm=shared_comm)
+            end
+        end
+    end
+    residual = get_buffer()
+    delta_x = get_buffer()
+    rhs_delta = get_buffer()
+    v = get_buffer()
+    w = get_buffer()
     V = map(coords) do c_unk
         if shared_comm == MPI.COMM_SELF
             coord_sizes = Tuple(isa(coord, coordinate) ? coord.n : coord for coord ∈ c_unk)
@@ -139,7 +159,8 @@ function setup_nonlinear_solve(nl_solver_input, coords;
                           nl_solver_input.nonlinear_max_iterations,
                           mk_float(nl_solver_input.linear_rtol),
                           mk_float(nl_solver_input.linear_atol), linear_restart,
-                          nl_solver_input.linear_max_restarts, H, c, s, g, V,
+                          nl_solver_input.linear_max_restarts, H, c, s, g,
+                          residual, delta_x, rhs_delta, v, w, V,
                           Ref(0), Ref(0), Ref(0), Ref(0),
                           Ref(nl_solver_input.preconditioner_update_interval),
                           Ref(0), Ref(0),
@@ -372,7 +393,7 @@ function reset_nonlinear_per_stage_counters!(nl_solver_params::Union{nl_solver_i
 end
 
 """
-    newton_solve!(x, rhs_func!, residual, delta_x, rhs_delta, v, w, nl_solver_params;
+    newton_solve!(x, rhs_func!, nl_solver_params;
                   left_preconditioner=identity, right_preconditioner=identity,
                   recalculate_preconditioner=nothing)
 
@@ -386,9 +407,6 @@ method, and the residual and preconditioners are unwrapped to match.
 \\mathtt{residual} = F(\\mathtt{x})
 ```
 where we are trying to solve \$F(x)=0\$.
-
-`residual`, `delta_x`, `rhs_delta`, `v`, and `w` are buffer arrays (or `Tuple`s of buffer
-arrays), with the same size as `x`, used internally.
 
 `left_preconditioner` or `right_preconditioner` apply preconditioning. They should be
 passed a function that solves \$P.x = b\$ where \$P\$ is the preconditioner matrix, \$b\$
@@ -432,8 +450,7 @@ As the GMRES solve is only used to get the right `direction' for the next Newton
 is not necessary to have a very tight `linear_rtol` for the GMRES solve.
 """
 @timeit global_timer newton_solve!(
-                         x, residual_func!::F, residual, delta_x,
-                         rhs_delta, v, w,
+                         x, residual_func!::F,
                          nl_solver_params; left_preconditioner::LP=identity,
                          right_preconditioner::RP=identity,
                          recalculate_preconditioner::RECALC=nothing) where {F,LP,RP,RECALC} = begin
@@ -442,11 +459,6 @@ is not necessary to have a very tight `linear_rtol` for the GMRES solve.
     # compile to the same Newton loop. The loop body beyond this only sees tuples.
     if !(x isa Tuple)
         x = (x,)
-        residual = (residual,)
-        delta_x = (delta_x,)
-        rhs_delta = (rhs_delta,)
-        v = (v,)
-        w = (w,)
         residual_func! = let f! = residual_func!
             (r, x; kwargs...) -> f!(r[1], x[1]; kwargs...)
         end
@@ -462,6 +474,11 @@ is not necessary to have a very tight `linear_rtol` for the GMRES solve.
         end
     end
 
+    residual = nl_solver_params.residual
+    delta_x = nl_solver_params.delta_x
+    rhs_delta = nl_solver_params.rhs_delta
+    v = nl_solver_params.v
+    w = nl_solver_params.w
     rtol = nl_solver_params.rtol
     atol = nl_solver_params.atol
     owned_indices = nl_solver_params.owned_indices

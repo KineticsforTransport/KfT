@@ -242,11 +242,6 @@ function init_fokker_planck_collisions_weak_form(vpa,vperp,vpa_spectral,vperp_sp
     rhs_advection = allocate_shared_float(vpa, vperp; comm=comm_anysv_subblock[])
     # dummy arrays for JFNK
     Fnew = allocate_shared_float(vpa, vperp; comm=comm_anysv_subblock[])
-    Fresidual = allocate_shared_float(vpa, vperp; comm=comm_anysv_subblock[])
-    F_delta_x = allocate_shared_float(vpa, vperp; comm=comm_anysv_subblock[])
-    F_rhs_delta = allocate_shared_float(vpa, vperp; comm=comm_anysv_subblock[])
-    Fv = allocate_shared_float(vpa, vperp; comm=comm_anysv_subblock[])
-    Fw = allocate_shared_float(vpa, vperp; comm=comm_anysv_subblock[])
 
     # Set up indices for shared-memory parallelised 2D loops over elements, rather than the
     # usual loops over grid points. Used for the FP preconditioner matrix calculation.
@@ -272,8 +267,7 @@ function init_fokker_planck_collisions_weak_form(vpa,vperp,vpa_spectral,vperp_sp
                                            CC, GG, HH, dHdvpa, dHdvperp, dGdvperp, d2Gdvperp2, d2Gdvpa2, d2Gdvperpdvpa,
                                            FF, dFdvpa, dFdvperp, 
                                            CC2D_sparse, CC2D_sparse_constructor, lu_obj_CC2D,
-                                           rhs_advection, Fnew, Fresidual, F_delta_x,
-                                           F_rhs_delta, Fv, Fw, parallel_indices[:vperp],
+                                           rhs_advection, Fnew, parallel_indices[:vperp],
                                            parallel_indices[:vpa])
     return fka
 end
@@ -1134,12 +1128,7 @@ function fokker_planck_self_collisions_backward_euler_step!(Fold, delta_t, ms, n
     if test_linearised_advance
         test_particle_precon!(Fnew)
     else
-        Fresidual = fkpl_arrays.Fresidual
-        F_delta_x = fkpl_arrays.F_delta_x
-        F_rhs_delta = fkpl_arrays.F_rhs_delta
-        Fv = fkpl_arrays.Fv
-        Fw = fkpl_arrays.Fw
-        success = newton_solve!(Fnew, residual_func!, Fresidual, F_delta_x, F_rhs_delta, Fv, Fw, nl_solver_params;
+        success = newton_solve!(Fnew, residual_func!, nl_solver_params;
                     right_preconditioner=right_preconditioner)
         # apply BCs on result, if non-natural BCs are imposed
         # should only introduce error of order ~ atol

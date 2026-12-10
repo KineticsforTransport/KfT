@@ -537,15 +537,7 @@ end
             end
         end
 
-        # Shared-memory buffers
-        residual = @view scratch_dummy.buffer_zs_1[:,1]
-        delta_x = @view scratch_dummy.buffer_zs_2[:,1]
-        rhs_delta = @view scratch_dummy.buffer_zs_3[:,1]
-        v = @view scratch_dummy.buffer_zs_4[:,1]
-        w = @view scratch_dummy.buffer_zrs_1[:,1,1]
-
-        success = newton_solve!(p_out, residual_func!, residual, delta_x, rhs_delta, v, w,
-                                nl_solver_params)
+        success = newton_solve!(p_out, residual_func!, nl_solver_params)
         if !success
             return success
         end
