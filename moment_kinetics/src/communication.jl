@@ -511,7 +511,7 @@ end
                                        previous_is_written)
         end
         return DebugMPISharedArray(array, dim_names, dim_ranges, accessed, is_initialized,
-                                   is_read, is_written, creation_stack_trace)
+                                   is_read, is_written, comm, creation_stack_trace)
     end
 
     # Define functions needed for AbstractArray interface
@@ -1131,9 +1131,23 @@ end
         and returns `false` (rather than calling `error()`) if the combination would
         cause an error.
     """
-    function debug_check_shared_array(array; check_redundant=false, comm=comm_block[])
+    function debug_check_shared_array(array, sync_comm; check_redundant=false)
+        array_comm = array.comm
+        array_comm_size = MPI.Comm_size(array_comm)
+        sync_comm_size = MPI.Comm_size(sync_comm)
+
+        # We assume that one of the communicators is always a subset of the other, so we
+        # can get away with just comparing the sizes rather than having to figure out what
+        # all the ranks are in both of them.
+        if array_comm_size < sync_comm_size
+            comm = array_comm
+            comm_size = array_comm_size
+        else
+            comm = sync_comm
+            comm_size = sync_comm_size
+        end
+
         comm_rank = MPI.Comm_rank(comm)
-        comm_size = MPI.Comm_size(comm)
 
         dims = size(array)
         global_dims = (dims..., comm_size)
@@ -1229,15 +1243,15 @@ end
     function debug_check_shared_memory(; comm=comm_block[], kwargs...)
         if comm == comm_anysv_subblock[]
             for array ∈ global_anysv_debugmpisharedarray_store
-                debug_check_shared_array(array; comm=comm, kwargs...)
+                debug_check_shared_array(array, comm; kwargs...)
             end
         elseif comm == comm_anyzv_subblock[]
             for array ∈ global_anyzv_debugmpisharedarray_store
-                debug_check_shared_array(array; comm=comm, kwargs...)
+                debug_check_shared_array(array, comm; kwargs...)
             end
         else
             for array ∈ global_debugmpisharedarray_store
-                debug_check_shared_array(array; comm=comm, kwargs...)
+                debug_check_shared_array(array, comm; kwargs...)
             end
         end
         return nothing
@@ -1317,7 +1331,7 @@ debugging routines need to be updated.
         @debug_detect_redundant_block_synchronize previous_was_unnecessary = true
         for array ∈ global_debugmpisharedarray_store
 
-            debug_check_shared_array(array)
+            debug_check_shared_array(array, comm)
 
             @debug_detect_redundant_block_synchronize begin
                 # debug_detect_redundant_is_active[] is set to true at the beginning of
@@ -1328,7 +1342,7 @@ debugging routines need to be updated.
                 # worth the effort to trim them down to the absolute minimum.
                 if debug_detect_redundant_is_active[]
 
-                    if !debug_check_shared_array(array, check_redundant=true)
+                    if !debug_check_shared_array(array, comm; check_redundant=true)
                         # If there was a failure for at least one array, the previous
                         # _block_synchronize was necessary - if the previous call was not
                         # there, for this array array.is_read and array.is_written would
@@ -1493,9 +1507,14 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64};
         local_z_inds = loop_ranges_store[(:anysv,)].z
         function get_local_slice(array)
             if !(:r ∈ array.dim_names && :z ∈ array.dim_names)
-                # Array does not have both r- and z-dimensions, so there is no slice that
-                # is allowed to be accessed inside an anysv region.
-                return nothing
+                # Array does not have both r- and z-dimensions. Arrays without r- and
+                # z-dimensions created in moment_kinetics should not be accessed inside an
+                # anysv region. However, buffer arrays in external packages (for example
+                # MPIStaticCondensations) will not be allocated with r- or z-dimensions,
+                # and might end up in global_debugmpisharedarray_store if they are created
+                # on sub-communicators rather than comm_anysv_subblock[], in which case we
+                # still want to check them.
+                return array
             end
 
             r_dims = findall(array.dim_names .== :r)
@@ -1525,7 +1544,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64};
                 continue
             end
 
-            debug_check_shared_array(array; comm=comm)
+            debug_check_shared_array(array, comm)
 
             @debug_detect_redundant_block_synchronize begin
                 # debug_detect_redundant_is_active[] is set to true at the beginning of
@@ -1536,7 +1555,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64};
                 # worth the effort to trim them down to the absolute minimum.
                 if debug_detect_redundant_is_active[]
 
-                    if !debug_check_shared_array(array; check_redundant=true, comm)
+                    if !debug_check_shared_array(array, comm; check_redundant=true)
                         # If there was a failure for at least one array, the previous
                         # _block_synchronize was necessary - if the previous call was not
                         # there, for this array array.is_read and array.is_written would
@@ -1694,9 +1713,14 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64};
         local_r_inds = loop_ranges_store[(:anyzv,)].r
         function get_local_slice(array)
             if :r ∉ array.dim_names
-                # Array does not have an r-dimension, so there is no slice that is allowed
-                # to be accessed inside an anyzv region.
-                return nothing
+                # Array does not have an r-dimension. Arrays without an r-dimension
+                # created in moment_kinetics should not be accessed inside an anyzv
+                # region. However, buffer arrays in external packages (for example
+                # MPIStaticCondensations) will not be allocated with an r-dimension, and
+                # might end up in global_debugmpisharedarray_store if they are created on
+                # sub-communicators rather than comm_anyzv_subblock[], in which case we
+                # still want to check them.
+                return array
             end
 
             r_dims = findall(array.dim_names .== :r)
@@ -1720,7 +1744,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64};
                 continue
             end
 
-            debug_check_shared_array(array; comm=comm)
+            debug_check_shared_array(array, comm)
 
             @debug_detect_redundant_block_synchronize begin
                 # debug_detect_redundant_is_active[] is set to true at the beginning of
@@ -1731,7 +1755,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64};
                 # worth the effort to trim them down to the absolute minimum.
                 if debug_detect_redundant_is_active[]
 
-                    if !debug_check_shared_array(array; check_redundant=true, comm)
+                    if !debug_check_shared_array(array, comm; check_redundant=true)
                         # If there was a failure for at least one array, the previous
                         # _block_synchronize was necessary - if the previous call was not
                         # there, for this array array.is_read and array.is_written would
