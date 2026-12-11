@@ -9,7 +9,7 @@ export jacobian_info, create_jacobian_info, jacobian_initialize_identity!,
        CompoundTerm, NullTerm, add_term_to_Jacobian!,
        add_periodicity_constraint_to_jacobian!
 
-using ..array_allocation: allocate_shared_float, allocate_float
+using ..array_allocation: allocate_shared_float, allocate_float, allocate_shared_int, allocate_int
 using ..communication
 using ..debugging
 using ..looping
@@ -20,7 +20,9 @@ using ..type_definitions
 using BlockArrays
 using BlockBandedMatrices
 using MPI
+using MPIStaticCondensations: create_dimension, get_shared_sparse_matrix_csc_buffer
 using SparseArrays
+using SparseArrays: FixedSparseCSC
 
 # Stores some information from `coordinate` struct, but has no type parameters so can be
 # stored in a Vector or looked up from a Tuple without type instability.
@@ -75,6 +77,13 @@ struct mini_discretization_info
     end
 end
 
+function get_MPIStaticCondensations_Dimensions_from_coordinates(coordinates)
+    return [create_dimension(; name=String(c.name), nelement=c.nelement_global,
+                             ngrid=c.ngrid, nrank=c.nrank, irank=c.irank,
+                             periodic=c.periodic, dense_boundaries=(c.bc=="wall"))
+            for c ∈ coordinates]
+end
+
 """
 Jacobian matrix and some associated information.
 
@@ -125,10 +134,14 @@ dimensions involved in the `jacobian_info`.
 `state_vector_entries`) that indicate when a grid point should be skipped in the Jacobian
 because it is set by boundary conditions.
 
+`handle_overlaps` is `Val(true)` or `Val(false)`, indicating whether the Jacobian matrix is
+to be solved coupled across all distributed-MPI subdomains, or restricted to a single
+distributed-MPI subdomain (for a more approximate but more parallelisable preconditioner).
+
 `synchronize` is the function to be called to synchronize all processes in the
 shared-memory group that is working with this `jacobian_info` object.
 """
-struct jacobian_info{Tmat,N2,NTerms,Tvecinds,Tvecdims,Tvecdimnums,Tveccoords,Tdimsizes,Tdimsteps,Tdissf,Tranges,Tfranges,Tlbranges,Tcoords,Tspectral,Tbskip,Tsync}
+struct jacobian_info{Tmat,N2,NTerms,Tvecinds,Tvecdims,Tvecdimnums,Tveccoords,Tdimsizes,Tdimsteps,Tdissf,Tranges,Tfranges,Tlbranges,Tcoords,Tspectral,Tbskip,Tho,Tsync}
     matrix::Tmat
     n_entries::mk_int
     n_entries_squared_val::Val{N2}
@@ -148,13 +161,16 @@ struct jacobian_info{Tmat,N2,NTerms,Tvecinds,Tvecdims,Tvecdimnums,Tveccoords,Tdi
     spectral::Tspectral
     both_zero_flags::Tdissf
     boundary_skip_funcs::Tbskip
+    handle_overlaps::Tho
     synchronize::Tsync
 end
 
 """
     create_jacobian_info(coords::NamedTuple, spectral::NamedTuple; comm=comm_block[],
                          synchronize::Union{Function,Nothing}=_block_synchronize,
-                         boundary_skip_funcs=nothing, kwargs...)
+                         boundary_skip_funcs::BSF=nothing,
+                         handle_overlaps::Val=Val(true), sparse_storage=true,
+                         kwargs...) where {BSF}
 
 Create a [`jacobian_info`](@ref) struct.
 
@@ -166,7 +182,8 @@ Vector or Tuple of Symbols giving the dimensions of the variable; the third elem
 evolution equation (`false`).
 
 `coords` is a NamedTuple giving all the needed coordinates, `spectral` is a NamedTuple
-with all the needed 'spectral' objects.
+with all the needed 'spectral' objects. `coords` should be ordered from fastest to slowest
+varying.
 
 `comm` is the communicator to use to allocate shared memory arrays. `synchronize` is the
 function used to synchronize between shared-memory operations.
@@ -178,11 +195,21 @@ applied.
 `boundary_skip_funcs` is a NamedTuple whose keys are the variable names and whose values
 are functions to use to skip points that would be set by boundary conditions (or `nothing`
 if no function is needed for the variable).
+
+`handle_overlaps` is `Val(true)` or `Val(false)`, indicating whether the Jacobian matrix is
+to be solved coupled across all distributed-MPI subdomains, or restricted to a single
+distributed-MPI subdomain (for a more approximate but more parallelisable preconditioner).
+
+`sparse_storage=false` can be passed to store the Jacobian matrix in a dense
+`MPISharedArray`, rather than the default sparse (FixedSparseCSC, with data stored in a
+shared-memory array) or block-banded matrix type (BlockSkylineMatrix, with data stored in
+a shared-memory array).
 """
 function create_jacobian_info(coords::NamedTuple, spectral::NamedTuple; comm=comm_block[],
                               synchronize::Union{Function,Nothing}=_block_synchronize,
                               boundary_skip_funcs::BSF=nothing, both_zero_flags=nothing,
-                              block_banded=true, kwargs...) where {BSF}
+                              handle_overlaps::Val=Val(true), sparse_storage::Bool=true,
+                              blockskyline_storage::Bool=false, kwargs...) where {BSF}
 
     @debug_consistency_checks all(all(d ∈ keys(coords) for d ∈ v[2]) for v ∈ values(kwargs)) || error("Some coordinate required by the state variables were not included in `coords`.")
 
@@ -208,15 +235,17 @@ function create_jacobian_info(coords::NamedTuple, spectral::NamedTuple; comm=com
         # block-structured matrix in the way that we do it below, and probably more
         # efficient anyway to stick with a simple dense matrix, since the block-structured
         # one would not have any zero blocks even if we were to handle this special case.
-        block_banded = false
+        sparse_storage = false
     end
-    if (state_vector_coords[1][end].periodic && state_vector_coords[1][end].irank == 0
+    if (sparse_storage && handle_overlaps === Val(false)
+            && state_vector_coords[1][end].periodic
+            && state_vector_coords[1][end].irank == 0
             && state_vector_coords[1][end].nrank == 1)
         # Periodic, but this cannot be handled by the structure of BlockSkylineMatrix at
         # the moment, so revert to dense matrices.
         println("WARNING: periodic bcs not compatible with block-banded matrix "
                 * "structure, using dense matrix storage for Jacobian matrix.")
-        block_banded = false
+        sparse_storage = false
     end
 
     # For each variable, get the corresponding 'region type' from
@@ -228,7 +257,16 @@ function create_jacobian_info(coords::NamedTuple, spectral::NamedTuple; comm=com
                                       Tuple(getfield(looping.loop_ranges_store[rt], d) for d ∈ v)
                                       for (rt,v) ∈ zip(state_vector_region_types,state_vector_dims))
     # Flattened ranges for shared-memory-parallel loops over each variable.
-    function get_local_flattened_range(n)
+    function get_local_flattened_range(block_or_n)
+        if isa(block_or_n, Integer)
+            n = block_or_n
+        elseif isa(block_or_n, BlockSkylineMatrix)
+            n = length(block_or_n.data)
+        elseif isa(block_or_n, FixedSparseCSC)
+            n = length(block_or_n.nzval)
+        else
+            error("Unsupported type $(typeof(block_or_n)) for `block_or_n`")
+        end
         if comm === nothing
             local_range = 1:n
         else
@@ -310,25 +348,49 @@ function create_jacobian_info(coords::NamedTuple, spectral::NamedTuple; comm=com
         off_diagonals = mk_int[(i - 1) % 2 + 1 for i ∈ 1:2*outer_nelement-1]
         return row_block_sizes, column_block_sizes, off_diagonals
     end
+    if sparse_storage && !blockskyline_storage
+        mpisc_dims =
+            get_MPIStaticCondensations_Dimensions_from_coordinates(values(coords))
+    end
     if comm === nothing
         # No shared memory needed
         function get_sub_matrix(i, j)
-            if block_banded
-                if state_vector_coords[i][end].name != state_vector_coords[j][end].name
-                    error("Cannot create block-banded matrix for Jacobian block for "
-                          * "block ($i,$j) when outer coordinates "
-                          * "($(state_vector_coords[i][end].name) and "
-                          * "$(state_vector_coords[j][end].name)) are not the same.")
+            if sparse_storage
+                if blockskyline_storage
+                    if state_vector_coords[i][end].name != state_vector_coords[j][end].name
+                        error("Cannot create block-banded matrix for Jacobian block for "
+                              * "block ($i,$j) when outer coordinates "
+                              * "($(state_vector_coords[i][end].name) and "
+                              * "$(state_vector_coords[j][end].name)) are not the same.")
+                    end
+                    outer_coord = state_vector_coords[i][end]
+                    row_block_sizes, column_block_sizes, off_diagonals =
+                        get_block_sizes(outer_coord.nelement_local, outer_coord.ngrid,
+                                        state_vector_dim_steps[i][end],
+                                        state_vector_dim_steps[j][end])
+                    return BlockSkylineMatrix{mk_float}(BlockBandedMatrices.Zeros(sum(row_block_sizes),
+                                                                                  sum(column_block_sizes)),
+                                                        row_block_sizes, column_block_sizes,
+                                                        (off_diagonals,off_diagonals))
+                else
+                    # Create FixedSparseCSC buffer for the main distribution-function
+                    # block of the Jacobian matrix.
+                    jac_comm = comm
+                    jac_allocate_float = (args...; comm=comm, kwargs...) -> allocate_float(args...; comm, kwargs...)
+                    jac_allocate_int = (args...; comm=comm, kwargs...) -> allocate_int(args...; comm, kwargs...)
+                    id_hash = @debug_block_synchronize_quick_ifelse(
+                                                                    hash(string(@__FILE__, @__LINE__)),
+                                                                    nothing
+                                                                   )
+                    jac_synchronize_shared = () -> synchronize(id_hash)
+                    return get_shared_sparse_matrix_csc_buffer(mpisc_dims, MPI.COMM_SELF,
+                                                               jac_allocate_float,
+                                                               jac_allocate_int,
+                                                               jac_synchronize_shared;
+                                                               row_dimensions=[state_vector_dim_numbers[i]...],
+                                                               column_dimensions=[state_vector_dim_numbers[j]...],
+                                                               ind_type=mk_int)
                 end
-                outer_coord = state_vector_coords[i][end]
-                row_block_sizes, column_block_sizes, off_diagonals =
-                    get_block_sizes(outer_coord.nelement_local, outer_coord.ngrid,
-                                    state_vector_dim_steps[i][end],
-                                    state_vector_dim_steps[j][end])
-                return BlockSkylineMatrix{mk_float}(BlockBandedMatrices.Zeros(sum(row_block_sizes),
-                                                                              sum(column_block_sizes)),
-                                                    row_block_sizes, column_block_sizes,
-                                                    (off_diagonals,off_diagonals))
             else
                 # Use dense matrices.
                 return allocate_float(Symbol(:jacobian_size, i)=>state_vector_sizes[i],
@@ -339,28 +401,48 @@ function create_jacobian_info(coords::NamedTuple, spectral::NamedTuple; comm=com
                                 for i ∈ 1:n_entries)
     else
         function get_shared_sub_matrix(i, j)
-            if block_banded
-                if state_vector_coords[i][end].name != state_vector_coords[j][end].name
-                    error("Cannot create block-banded matrix for Jacobian block for "
-                          * "block ($i,$j) when outer coordinates "
-                          * "($(state_vector_coords[i][end].name) and "
-                          * "$(state_vector_coords[j][end].name)) are not the same.")
+            if sparse_storage
+                if blockskyline_storage
+                    if state_vector_coords[i][end].name != state_vector_coords[j][end].name
+                        error("Cannot create block-banded matrix for Jacobian block for "
+                              * "block ($i,$j) when outer coordinates "
+                              * "($(state_vector_coords[i][end].name) and "
+                              * "$(state_vector_coords[j][end].name)) are not the same.")
+                    end
+                    # Need to use lower level interface so that the memory backing the
+                    # BlockSkylineMatrix is a shared-memory array allocated with
+                    # allocate_shared_float().
+                    outer_coord = state_vector_coords[i][end]
+                    row_block_sizes, column_block_sizes, off_diagonals =
+                        get_block_sizes(outer_coord.nelement_local, outer_coord.ngrid,
+                                        state_vector_dim_steps[i][end],
+                                        state_vector_dim_steps[j][end])
+                    skyline_sizes = BlockBandedMatrices.BlockSkylineSizes(row_block_sizes,
+                                                                          column_block_sizes,
+                                                                          off_diagonals,
+                                                                          off_diagonals)
+                    data_length = BlockBandedMatrices.bb_numentries(skyline_sizes)
+                    data = allocate_shared_float(:jacobian_data=>data_length, comm=comm)
+                    return BlockBandedMatrices._BlockSkylineMatrix(data, skyline_sizes)
+                else
+                    # Create FixedSparseCSC buffer for the main distribution-function
+                    # block of the Jacobian matrix.
+                    jac_comm = comm
+                    jac_allocate_shared_float = (dim_sizes...; comm=comm, kwargs...) -> allocate_shared_float(ntuple(i->Symbol("$i")=>dim_sizes[i], length(dim_sizes))...; comm, kwargs...)
+                    jac_allocate_shared_int = (dim_sizes...; comm=comm, kwargs...) -> allocate_shared_int(ntuple(i->Symbol("$i")=>dim_sizes[i], length(dim_sizes))...; comm, kwargs...)
+                    id_hash = @debug_block_synchronize_quick_ifelse(
+                                                                    hash(string(@__FILE__, @__LINE__)),
+                                                                    nothing
+                                                                   )
+                    jac_synchronize_shared = () -> synchronize(id_hash)
+                    return get_shared_sparse_matrix_csc_buffer(mpisc_dims, comm,
+                                                               jac_allocate_shared_float,
+                                                               jac_allocate_shared_int,
+                                                               jac_synchronize_shared;
+                                                               row_dimensions=[state_vector_dim_numbers[i]...],
+                                                               column_dimensions=[state_vector_dim_numbers[j]...],
+                                                               ind_type=mk_int)
                 end
-                # Need to use lower level interface so that the memory backing the
-                # BlockSkylineMatrix is a shared-memory array allocated with
-                # allocate_shared_float().
-                outer_coord = state_vector_coords[i][end]
-                row_block_sizes, column_block_sizes, off_diagonals =
-                    get_block_sizes(outer_coord.nelement_local, outer_coord.ngrid,
-                                    state_vector_dim_steps[i][end],
-                                    state_vector_dim_steps[j][end])
-                skyline_sizes = BlockBandedMatrices.BlockSkylineSizes(row_block_sizes,
-                                                                      column_block_sizes,
-                                                                      off_diagonals,
-                                                                      off_diagonals)
-                data_length = BlockBandedMatrices.bb_numentries(skyline_sizes)
-                data = allocate_shared_float(:jacobian_data=>data_length, comm=comm)
-                return BlockBandedMatrices._BlockSkylineMatrix(data, skyline_sizes)
             else
                 return allocate_shared_float(Symbol(:jacobian_size, i)=>state_vector_sizes[i],
                                              Symbol(:jacobian_size, j)=>state_vector_sizes[j];
@@ -371,26 +453,11 @@ function create_jacobian_info(coords::NamedTuple, spectral::NamedTuple; comm=com
                                 for i ∈ 1:n_entries)
     end
 
-    if block_banded
+    if sparse_storage
         function get_row_local_ranges(row)
-            return Tuple(get_local_flattened_range(length(block.data)) for block ∈ row)
+            return Tuple(get_local_flattened_range(block) for block ∈ row)
         end
         local_block_ranges = Tuple(get_row_local_ranges(r) for r ∈ jacobian_matrix)
-
-        function get_block_diagonal_inds(block, block_local_range)
-            all_diagonal_inds = Int64[]
-            n_blocks = length(blockaxes(block)[1])
-            col_lengths = blocklengths(block.block_sizes.axes[1])
-            for block_ind ∈ 1:n_blocks
-                block_start = BlockBandedMatrices.blockstart(block, block_ind, block_ind)
-                block_stride = BlockBandedMatrices.blockstride(block, block_ind)
-                block_ncols = col_lengths[block_ind]
-                for i ∈ 0:block_ncols-1
-                    push!(all_diagonal_inds, block_start + i * block_stride + i)
-                end
-            end
-            return intersect(all_diagonal_inds, block_local_range)
-        end
     else
         local_block_ranges = nothing
     end
@@ -403,14 +470,20 @@ function create_jacobian_info(coords::NamedTuple, spectral::NamedTuple; comm=com
         synchronize = (call_site)->nothing
     end
 
-    return jacobian_info(jacobian_matrix, n_entries, Val(n_entries^2),
-                         state_vector_entries, state_vector_numbers, state_vector_dims,
-                         state_vector_dim_numbers, state_vector_coords,
-                         state_vector_is_constraint, state_vector_sizes,
-                         state_vector_dim_sizes, state_vector_dim_steps,
-                         state_vector_local_ranges, state_vector_local_flattened_ranges,
-                         local_block_ranges, mini_coords, mini_spectral, both_zero_flags,
-                         boundary_skip_funcs, synchronize)
+    jacobian = jacobian_info(jacobian_matrix, n_entries, Val(n_entries^2),
+                             state_vector_entries, state_vector_numbers,
+                             state_vector_dims, state_vector_dim_numbers,
+                             state_vector_coords, state_vector_is_constraint,
+                             state_vector_sizes, state_vector_dim_sizes,
+                             state_vector_dim_steps, state_vector_local_ranges,
+                             state_vector_local_flattened_ranges, local_block_ranges,
+                             mini_coords, mini_spectral, both_zero_flags,
+                             boundary_skip_funcs, handle_overlaps, synchronize)
+
+    # Initialise identity so that initial matrix is invertible.
+    jacobian_initialize_identity!(jacobian)
+
+    return jacobian
 end
 
 """
@@ -476,11 +549,13 @@ function initialize_identity_diagonal_block!(jacobian, this_block,
                                              rows_variable_coords)
     for indices_CartesianIndex ∈ CartesianIndices(rows_variable_local_ranges)
         indices = Tuple(indices_CartesianIndex)
+        overlap_factor = get_overlap_factor(indices, rows_variable_coords,
+                                            jacobian.handle_overlaps)
         # We only put a non-zero entry on the diagonal here, and this is a diagonal block,
         # so we can operate by columns instead of by rows for efficiency.
         col_index = get_flattened_index(rows_variable_dim_sizes, indices)
         this_block[:,col_index] .= 0
-        this_block[col_index,col_index] = 1.0
+        this_block[col_index,col_index] = overlap_factor
     end
     return nothing
 end
@@ -493,13 +568,19 @@ Initialize `jacobian.matrix` to zero.
 @timeit_debug global_timer jacobian_initialize_zero!(jacobian::jacobian_info) = begin
     jacobian_matrix = jacobian.matrix
     n_entries = jacobian.n_entries
-    if isa(jacobian_matrix[1][1], BlockSkylineMatrix)
+    if isa(jacobian_matrix[1][1], FixedSparseCSC)
         local_block_ranges = jacobian.local_block_ranges
         for col_variable ∈ 1:n_entries
             for row_variable ∈ 1:n_entries
                 this_block = jacobian_matrix[row_variable][col_variable]
                 local_range = local_block_ranges[row_variable][col_variable]
-                this_block.data[local_range] .= 0.0
+                if isa(this_block, FixedSparseCSC)
+                    this_block.nzval[local_range] .= 0.0
+                elseif isa(this_block, BlockSkylineMatrix)
+                    this_block.data[local_range] .= 0.0
+                else
+                    error("Unrecognised type for block in `jacobian`")
+                end
             end
         end
     else
@@ -552,7 +633,7 @@ correspond to boundary condition points (i.e. those skipped by
         diagonal_block = jacobian_matrix[col_variable][col_variable]
         jacobian_initialize_bc_digonal_single_variable!(
             diagonal_block, col_variable_local_ranges, col_variable_coords, boundary_skip,
-            boundary_speed, jacobian.synchronize_shared)
+            boundary_speed, jacobian.handle_overlaps, jacobian.synchronize_shared)
 
         if isa(jacobian_matrix[1][1], BlockSkylineMatrix)
             local_block_ranges = jacobian.local_block_ranges
@@ -587,7 +668,7 @@ end
 function jacobian_initialize_bc_digonal_single_variable!(
              jacobian_block::BlockSkylineMatrix, col_variable_local_ranges,
              col_local_block_ranges, col_variable_coords, boundary_skip::F,
-             boundary_speed, synchronize_shared) where {F}
+             boundary_speed, handle_ovelaps::Val, synchronize_shared) where {F}
     this_block = jacobian_matrix[row_variable][col_variable]
     this_block.data[col_local_block_ranges] .= 0.0
 
@@ -597,8 +678,8 @@ function jacobian_initialize_bc_digonal_single_variable!(
 
     for (col, indices_CartesianIndex) ∈ enumerate(CartesianIndices(col_variable_local_ranges))
         indices = Tuple(indices_CartesianIndex)
-        if boundary_skip !== nothing && boundary_skip(boundary_speed, indices...,
-                                                      col_variable_coords...)
+        if boundary_skip !== nothing && boundary_skip(boundary_speed, handle_overlaps,
+                                                      indices..., col_variable_coords...)
             jacobian_block[col,col] .= 1.0
         end
     end
@@ -606,22 +687,24 @@ function jacobian_initialize_bc_digonal_single_variable!(
 end
 function jacobian_initialize_bc_digonal_single_variable!(
              jacobian_block, col_variable_local_ranges, col_local_block_ranges,
-             col_variable_coords, boundary_skip::F, boundary_speed,
+             col_variable_coords, boundary_skip::F, boundary_speed, handle_overlaps::Val,
              synchronize_shared) where {F}
     for (col, indices_CartesianIndex) ∈ enumerate(CartesianIndices(col_variable_local_ranges))
         indices = Tuple(indices_CartesianIndex)
         jacobian_block[:,col] .= 0.0
-        if boundary_skip !== nothing && boundary_skip(boundary_speed, indices...,
-                                                      col_variable_coords...)
+        if boundary_skip !== nothing && boundary_skip(boundary_speed, handle_overlaps,
+                                                      indices..., col_variable_coords...)
             jacobian_block[col,col] .= 1.0
         end
     end
     return nothing
 end
 
-@timeit_debug global_timer get_joined_array(jacobian::jacobian_info) = begin
+@timeit_debug global_timer get_joined_array(jacobian::jacobian_info,
+                                            row_range=1:jacobian.n_entries,
+                                            col_range=1:jacobian.n_entries) = begin
     n_entries = jacobian.n_entries
-    array_of_arrays = [jacobian.matrix[i][j] for i ∈ 1:n_entries, j ∈ 1:n_entries]
+    array_of_arrays = [jacobian.matrix[i][j] for i ∈ row_range, j ∈ col_range]
     joined_array = mortar(array_of_arrays)
     return joined_array
 end
@@ -1378,22 +1461,74 @@ function get_derivative_matrix_slice(derivative_coord, derivative_spectral, iele
     end
 end
 
+# When we are using a distributed-memory domain decomposition, the grid points on the
+# sub-domain boundaries are shared by two subdomains (or more at corners), and so are
+# 'overlapping' as the same entry exists on multiple sub-domains. To deal with this
+# overlap, we choose to require that when all the overlapping entries are added together,
+# we get the true matrix entry. To achieve this, derivative terms are just added normally
+# as the contributions from the elements on either side of the subdomain boundary (after
+# accounting for upwinding) need to be added anyway. All other entries are 'diagonal'
+# (i.e. non-zero only where the column index is equal to the row index) - any dimensions
+# that are integrated over in integral terms are forbidden from being distributed over
+# multiple subdomains, so do not need to be handled. For the diagonal terms, we add an
+# equal contribution from every subdomain, so the contribution has to be reduced by the
+# `overlap_factor` (i.e. 0.5 if the point is shared by two subdomains, 0.25 if it is
+# shared by four, etc.).
+function get_overlap_factor(indices::NTuple{N,mk_int}, coords::NTuple{N,mini_coordinate},
+                            handle_overlaps::Val{true},
+                            derivative_dim_number=nothing) where {N}
+    overlap_factor = 1.0
+    if derivative_dim_number === nothing
+        for (i, c) ∈ zip(indices, coords)
+            if i == 1 && (c.periodic || c.irank > 0)
+                # Is part of the subdomain lower boundary in coordinate `c`.
+                overlap_factor *= 0.5
+            elseif i == c.n && (c.periodic || c.irank < c.nrank - 1)
+                # Is part of the subdomain upper boundary in coordinate `c`.
+                overlap_factor *= 0.5
+            end
+        end
+    else
+        for (idim, (i, c)) ∈ enumerate(zip(indices, coords))
+            if idim != derivative_dim_number
+                if i == 1 && (c.periodic || c.irank > 0)
+                    # Is part of the subdomain lower boundary in coordinate `c`.
+                    overlap_factor *= 0.5
+                elseif i == c.n && (c.periodic || c.irank < c.nrank - 1)
+                    # Is part of the subdomain upper boundary in coordinate `c`.
+                    overlap_factor *= 0.5
+                end
+            end
+        end
+    end
+    return overlap_factor
+end
+
+# Sometimes we want to construct/invert separate matrices on each subdomain (as an
+# approximate preconditioner), in which case 'overlapping' entries should have their full
+# value on every subdomain, because the contributions will never be added together.
+function get_overlap_factor(indices::NTuple{N,mk_int}, coords::NTuple{N,mini_coordinate},
+                            handle_overlaps::Val{false},
+                            derivative_dim_number=nothing) where {N}
+    return 1.0
+end
+
 """
-    add_term_to_Jacobian_row!(jacobian::jacobian_info,
-                              jacobian_row::NTuple{N,<:AbstractVector{mk_float}} where N,
+    add_term_to_Jacobian_row!(jacobian::jacobian_info, jacobian_row::Tuple,
                               rows_variable::Symbol, prefactor::mk_float,
                               terms::EquationTerm, indices::Tuple,
-                              boundary_speed)
+                              boundary_speed, overlap_factor::mk_float,
+                              derivative_overlap_factors::NamedTuple)
 
 Traverse the tree of EquationTerms, accumulating the prefactors until reaching a leaf term
 (`kind = ETsimple`) that represents a state vector variable, which makes a contribution to
 the Jacobian.
 """
-function add_term_to_Jacobian_row!(jacobian::jacobian_info,
-                                   jacobian_row::NTuple{N,<:AbstractVector{mk_float}} where N,
+function add_term_to_Jacobian_row!(jacobian::jacobian_info, jacobian_row::Tuple,
                                    rows_variable::Symbol, prefactor::mk_float,
-                                   terms::EquationTerm, indices::Tuple,
-                                   boundary_speed)
+                                   terms::EquationTerm, indices::Tuple, boundary_speed,
+                                   overlap_factor::mk_float,
+                                   derivative_overlap_factors::NamedTuple)
 
     @inbounds begin
         if terms.is_constant || terms.kind === ETnull
@@ -1405,14 +1540,17 @@ function add_term_to_Jacobian_row!(jacobian::jacobian_info,
                                        for (j,t) ∈ enumerate(terms.sub_terms) if j ≠ i)
                     add_term_to_Jacobian_row!(jacobian, jacobian_row, rows_variable,
                                               prefactor*other_terms, sub_term, indices,
-                                              boundary_speed)
+                                              boundary_speed, overlap_factor,
+                                              derivative_overlap_factors)
                 end
             end
         elseif terms.kind === ETsum
             for sub_term ∈ terms.sub_terms
                 if !sub_term.is_constant
                     add_term_to_Jacobian_row!(jacobian, jacobian_row, rows_variable,
-                                              prefactor, sub_term, indices, boundary_speed)
+                                              prefactor, sub_term, indices,
+                                              boundary_speed, overlap_factor,
+                                              derivative_overlap_factors)
                 end
             end
         elseif terms.kind === ETpower
@@ -1421,33 +1559,39 @@ function add_term_to_Jacobian_row!(jacobian::jacobian_info,
             exponent = terms.exponent
             power_prefactor = prefactor * exponent * sub_term.current_value[]^(exponent - 1)
             add_term_to_Jacobian_row!(jacobian, jacobian_row, rows_variable,
-                                      power_prefactor, sub_term, indices, boundary_speed)
+                                      power_prefactor, sub_term, indices, boundary_speed,
+                                      overlap_factor, derivative_overlap_factors)
         elseif terms.kind === ETfunction
             @debug_consistency_checks length(terms.sub_terms) == 1 || error("'function' EquationTerm must have exactly one `sub_term` element")
             sub_term = terms.sub_terms[1]
             func_derivative_prefactor = prefactor * func_derivative_lookup[terms.func_name](sub_term.current_value[])
             add_term_to_Jacobian_row!(jacobian, jacobian_row, rows_variable,
                                       func_derivative_prefactor, sub_term, indices,
-                                      boundary_speed)
+                                      boundary_speed, overlap_factor,
+                                      derivative_overlap_factors)
         elseif terms.kind === ETcompound
             @debug_consistency_checks length(terms.sub_terms) == 1 || error("'compound' EquationTerm must have exactly one `sub_term` element")
             add_term_to_Jacobian_row!(jacobian, jacobian_row, rows_variable, prefactor,
-                                      terms.sub_terms[1], indices, boundary_speed)
+                                      terms.sub_terms[1], indices, boundary_speed,
+                                      overlap_factor, derivative_overlap_factors)
         elseif length(terms.integrals) > 0
             # Derivative-of-integral terms are also handled by
             # add_integral_term_to_Jacobian_row!().
             add_integral_term_to_Jacobian_row!(jacobian, jacobian_row, rows_variable,
-                                               prefactor, terms, indices)
+                                               prefactor, terms, indices, overlap_factor,
+                                               derivative_overlap_factors)
         elseif length(terms.derivatives) > 0
             add_derivative_term_to_Jacobian_row!(jacobian, jacobian_row, rows_variable,
-                                                 prefactor, terms, indices)
+                                                 prefactor, terms, indices,
+                                                 derivative_overlap_factors)
         elseif length(terms.second_derivatives) > 0
             add_second_derivative_term_to_Jacobian_row!(jacobian, jacobian_row,
                                                         rows_variable, prefactor, terms,
-                                                        indices)
+                                                        indices,
+                                                        derivative_overlap_factors)
         else
             add_simple_term_to_Jacobian_row!(jacobian, jacobian_row, rows_variable,
-                                             prefactor, terms, indices)
+                                             prefactor, terms, indices, overlap_factor)
         end
 
         return nothing
@@ -1456,10 +1600,10 @@ end
 
 # `term` is just one of the state vector variables, so add its prefactor to the
 # corresponding column.
-function add_simple_term_to_Jacobian_row!(jacobian::jacobian_info,
-                                          jacobian_row::NTuple{N,<:AbstractVector{mk_float}} where N,
+function add_simple_term_to_Jacobian_row!(jacobian::jacobian_info, jacobian_row::Tuple,
                                           rows_variable::Symbol, prefactor::mk_float,
-                                          term::EquationTerm, indices::Tuple)
+                                          term::EquationTerm, indices::Tuple,
+                                          overlap_factor::mk_float)
 
     @inbounds begin
         current_indices = term.current_indices
@@ -1468,7 +1612,7 @@ function add_simple_term_to_Jacobian_row!(jacobian::jacobian_info,
         end
         block_index, column_index = get_column_index(jacobian, term.state_variable, current_indices)
 
-        jacobian_row[block_index][column_index] += prefactor
+        jacobian_row[block_index][column_index] += overlap_factor * prefactor
 
         return nothing
     end
@@ -1480,9 +1624,10 @@ end
 # corresponding to the row is an element boundary, depending on upwinding), and insert
 # `prefactor` times a column of the derivative matrix into those points.
 function add_derivative_term_to_Jacobian_row!(jacobian::jacobian_info,
-                                              jacobian_row::NTuple{N,<:AbstractVector{mk_float}} where N,
-                                              rows_variable::Symbol, prefactor::mk_float,
-                                              term::EquationTerm, indices::Union{Tuple,Vector})
+                                              jacobian_row::Tuple, rows_variable::Symbol,
+                                              prefactor::mk_float, term::EquationTerm,
+                                              indices::Union{Tuple,Vector},
+                                              derivative_overlap_factors::NamedTuple)
     @inbounds begin
         @debug_consistency_checks length(term.derivatives) > 1 && error("More than one derivative not supported yet")
         current_indices = term.current_indices
@@ -1503,6 +1648,8 @@ function add_derivative_term_to_Jacobian_row!(jacobian::jacobian_info,
         ielement = derivative_coord.ielement[derivative_dim_index]
         igrid = derivative_coord.igrid[derivative_dim_index]
 
+        prefactor *= derivative_overlap_factors[derivative_dim]
+
         jacobian_row_block = jacobian_row[derivative_variable_index]
 
         if length(term.upwind_speeds) > 0
@@ -1515,75 +1662,79 @@ function add_derivative_term_to_Jacobian_row!(jacobian::jacobian_info,
             upwind_speed = 0.0
         end
 
-        if igrid == 1 && derivative_coord.periodic
-            if derivative_coord.nrank > 1
-                error("Distributed MPI not supported in Jacobian matrix construction "
-                      * "for periodic dimension yet.")
-            else
-                if upwind_speed == 0.0
-                    # Add derivative contribution from the 'previous' element on the
-                    # other side of the periodic boundary, index `nelement_global`.
-                    column_inds =
-                        get_element_inds(jacobian, current_indices,
-                                         term.current_derivative_indices,
-                                         derivative_variable_index, term_variable_ndims,
-                                         derivative_dim_number, derivative_coord,
-                                         derivative_coord.nelement_global,
-                                         derivative_coord.ngrid)
-                    Dmat_slice, scale =
-                        get_derivative_matrix_slice(derivative_coord, derivative_spectral,
-                                                    derivative_coord.nelement_global,
-                                                    derivative_coord.ngrid)
-                    for (i, ci) ∈ enumerate(column_inds)
-                        jacobian_row_block[ci] += 0.5 * prefactor * Dmat_slice[i] / scale
-                    end
+        # Note `igrid == 1` only occurs in the first element (where `ielement == 1`), as
+        # all the other element boundary points are included as the upper boundary of the
+        # elements.
+        if igrid == 1 && derivative_coord.nrank == 1 && derivative_coord.periodic && jacobian.handle_overlaps === Val(false)
+            if upwind_speed == 0.0
+                # Add derivative contribution from the 'previous' element on the
+                # other side of the periodic boundary, index `nelement_global`.
+                column_inds =
+                    get_element_inds(jacobian, current_indices,
+                                     term.current_derivative_indices,
+                                     derivative_variable_index, term_variable_ndims,
+                                     derivative_dim_number, derivative_coord,
+                                     derivative_coord.nelement_global,
+                                     derivative_coord.ngrid)
+                Dmat_slice, scale =
+                    get_derivative_matrix_slice(derivative_coord, derivative_spectral,
+                                                derivative_coord.nelement_global,
+                                                derivative_coord.ngrid)
+                for (i, ci) ∈ enumerate(column_inds)
+                    jacobian_row_block[ci] += 0.5 * prefactor * Dmat_slice[i] / scale
+                end
 
-                    column_inds =
-                        get_element_inds(jacobian, current_indices,
-                                         term.current_derivative_indices,
-                                         derivative_variable_index, term_variable_ndims,
-                                         derivative_dim_number, derivative_coord,
-                                         ielement, igrid)
-                    Dmat_slice, scale =
-                        get_derivative_matrix_slice(derivative_coord, derivative_spectral,
-                                                    ielement, igrid)
-                    for (i, ci) ∈ enumerate(column_inds)
-                        jacobian_row_block[ci] += 0.5 * prefactor * Dmat_slice[i] / scale
-                    end
-                elseif upwind_speed > 0.0
-                    # Add derivative contribution from the 'previous' element on the
-                    # other side of the periodic boundary, index `nelement_global`.
-                    column_inds =
-                        get_element_inds(jacobian, current_indices,
-                                         term.current_derivative_indices,
-                                         derivative_variable_index, term_variable_ndims,
-                                         derivative_dim_number, derivative_coord,
-                                         derivative_coord.nelement_global,
-                                         derivative_coord.ngrid)
-                    Dmat_slice, scale =
-                        get_derivative_matrix_slice(derivative_coord, derivative_spectral,
-                                                    derivative_coord.nelement_global,
-                                                    derivative_coord.ngrid)
-                    for (i, ci) ∈ enumerate(column_inds)
-                        jacobian_row_block[ci] += prefactor * Dmat_slice[i] / scale
-                    end
-                else # upwind_speed < 0.0
-                    column_inds =
-                        get_element_inds(jacobian, current_indices,
-                                         term.current_derivative_indices,
-                                         derivative_variable_index, term_variable_ndims,
-                                         derivative_dim_number, derivative_coord,
-                                         ielement, igrid)
-                    Dmat_slice, scale =
-                        get_derivative_matrix_slice(derivative_coord, derivative_spectral,
-                                                    ielement, igrid)
-                    for (i, ci) ∈ enumerate(column_inds)
-                        jacobian_row_block[ci] += prefactor * Dmat_slice[i] / scale
-                    end
+                column_inds =
+                    get_element_inds(jacobian, current_indices,
+                                     term.current_derivative_indices,
+                                     derivative_variable_index, term_variable_ndims,
+                                     derivative_dim_number, derivative_coord,
+                                     ielement, igrid)
+                Dmat_slice, scale =
+                    get_derivative_matrix_slice(derivative_coord, derivative_spectral,
+                                                ielement, igrid)
+                for (i, ci) ∈ enumerate(column_inds)
+                    jacobian_row_block[ci] += 0.5 * prefactor * Dmat_slice[i] / scale
+                end
+            elseif upwind_speed > 0.0
+                # Add derivative contribution from the 'previous' element on the
+                # other side of the periodic boundary, index `nelement_global`.
+                column_inds =
+                    get_element_inds(jacobian, current_indices,
+                                     term.current_derivative_indices,
+                                     derivative_variable_index, term_variable_ndims,
+                                     derivative_dim_number, derivative_coord,
+                                     derivative_coord.nelement_global,
+                                     derivative_coord.ngrid)
+                Dmat_slice, scale =
+                    get_derivative_matrix_slice(derivative_coord, derivative_spectral,
+                                                derivative_coord.nelement_global,
+                                                derivative_coord.ngrid)
+                for (i, ci) ∈ enumerate(column_inds)
+                    jacobian_row_block[ci] += prefactor * Dmat_slice[i] / scale
+                end
+            else # upwind_speed < 0.0
+                column_inds =
+                    get_element_inds(jacobian, current_indices,
+                                     term.current_derivative_indices,
+                                     derivative_variable_index, term_variable_ndims,
+                                     derivative_dim_number, derivative_coord,
+                                     ielement, igrid)
+                Dmat_slice, scale =
+                    get_derivative_matrix_slice(derivative_coord, derivative_spectral,
+                                                ielement, igrid)
+                for (i, ci) ∈ enumerate(column_inds)
+                    jacobian_row_block[ci] += prefactor * Dmat_slice[i] / scale
                 end
             end
         elseif igrid == 1
-            if derivative_coord.irank == 0
+            if (jacobian.handle_overlaps === Val(false)
+                    || (derivative_coord.irank == 0 && !derivative_coord.periodic)
+                    || upwind_speed < 0.0)
+                # Is a non-periodic domain boundary, or a subdomain boundary where we are
+                # neglecting coupling between sub-domains, or an upwind boundary where the
+                # upwind speed is towards the boundary, so just use the one-sided
+                # derivative.
                 column_inds =
                     get_element_inds(jacobian, current_indices,
                                      term.current_derivative_indices,
@@ -1596,9 +1747,8 @@ function add_derivative_term_to_Jacobian_row!(jacobian::jacobian_info,
                 for (i, ci) ∈ enumerate(column_inds)
                     jacobian_row_block[ci] += prefactor * Dmat_slice[i] / scale
                 end
-            else
-                # For now, we do not allow the Jacobian matrix to couple different
-                # shared-memory blocks, so just use the one-sided derivative
+            elseif upwind_speed == 0.0
+                # One half of the 'centred' derivative.
                 column_inds =
                     get_element_inds(jacobian, current_indices,
                                      term.current_derivative_indices,
@@ -1609,15 +1759,24 @@ function add_derivative_term_to_Jacobian_row!(jacobian::jacobian_info,
                     get_derivative_matrix_slice(derivative_coord, derivative_spectral,
                                                 ielement, igrid)
                 for (i, ci) ∈ enumerate(column_inds)
-                    jacobian_row_block[ci] += prefactor * Dmat_slice[i] / scale
+                    jacobian_row_block[ci] += 0.5 * prefactor * Dmat_slice[i] / scale
                 end
+            else # upwind_speed > 0.0
+                # No contribution to add from this side.
             end
-        elseif ielement == derivative_coord.nelement_local &&
+        elseif jacobian.handle_overlaps === Val(false) &&
+                ielement == derivative_coord.nelement_local &&
                 igrid == derivative_coord.ngrid && derivative_coord.periodic
             # In serial, periodic case, only contribution to the upper boundary rows is
             # the periodicity constraint, so no need to do anything here.
         elseif ielement == derivative_coord.nelement_local && igrid == derivative_coord.ngrid
-            if (derivative_coord.irank == derivative_coord.nrank - 1)
+            if (jacobian.handle_overlaps === Val(false)
+                    || (derivative_coord.irank == derivative_coord.nrank - 1 && !derivative_coord.periodic)
+                    || upwind_speed > 0.0)
+                # Is a non-periodic domain boundary, or a subdomain boundary where we are
+                # neglecting coupling between sub-domains, or an upwind boundary where the
+                # upwind speed is towards the boundary, so just use the one-sided
+                # derivative.
                 column_inds =
                     get_element_inds(jacobian, current_indices,
                                      term.current_derivative_indices,
@@ -1630,9 +1789,8 @@ function add_derivative_term_to_Jacobian_row!(jacobian::jacobian_info,
                 for (i, ci) ∈ enumerate(column_inds)
                     jacobian_row_block[ci] += prefactor * Dmat_slice[i] / scale
                 end
-            else
-                # For now, we do not allow the Jacobian matrix to couple different
-                # shared-memory blocks, so just use the one-sided derivative
+            elseif upwind_speed == 0.0
+                # One half of the 'centred' derivative.
                 column_inds =
                     get_element_inds(jacobian, current_indices,
                                      term.current_derivative_indices,
@@ -1643,8 +1801,10 @@ function add_derivative_term_to_Jacobian_row!(jacobian::jacobian_info,
                     get_derivative_matrix_slice(derivative_coord, derivative_spectral,
                                                 ielement, igrid)
                 for (i, ci) ∈ enumerate(column_inds)
-                    jacobian_row_block[ci] += prefactor * Dmat_slice[i] / scale
+                    jacobian_row_block[ci] += 0.5 * prefactor * Dmat_slice[i] / scale
                 end
+            else # upwind_speed < 0.0
+                # No contribution to add from this side.
             end
         elseif igrid == derivative_coord.ngrid
             # Element boundary, not a block boundary
@@ -1732,26 +1892,25 @@ end
 # improved by special handling of the mass matrix (or matrices, e.g. for each velocity
 # dimension) in future.
 function add_second_derivative_term_to_Jacobian_row!(
-             jacobian::jacobian_info,
-             jacobian_row::NTuple{N,<:AbstractVector{mk_float}} where N,
+             jacobian::jacobian_info, jacobian_row::Tuple,
              rows_variable::Symbol, prefactor::mk_float, term::EquationTerm,
-             indices::Union{Tuple,Vector})
+             indices::Union{Tuple,Vector}, derivative_overlap_factors::NamedTuple)
     @inbounds begin
         @debug_consistency_checks length(term.derivatives) > 1 && error("More than one derivative not supported yet")
         current_indices = term.current_indices
         for (i, j) ∈ enumerate(term.dimension_numbers)
             current_indices[i] = indices[j]
         end
-        term_ndims = length(term.dimensions)
         term_variable_ndims = length(term.dimensions)
         derivative_dim = term.second_derivatives[1]
         derivative_coord = jacobian.coords[derivative_dim]
         derivative_spectral = jacobian.spectral[derivative_dim]
-        term_dims = term.dimensions
 
         derivative_variable_index = jacobian.state_vector_numbers[term.state_variable]
         derivative_dim_number = term.second_derivative_dim_numbers[1]
         derivative_dim_index = current_indices[derivative_dim_number]
+
+        prefactor *= derivative_overlap_factors[derivative_dim]
 
         jacobian_row_block = jacobian_row[derivative_variable_index]
 
@@ -1773,10 +1932,11 @@ end
 # `term` represents an integral of a state vector variable (or possibly an integral of a
 # derivative of a state vector variable). Loops over the columns corresponding to every
 # point in the dimensions `term.integrals`.
-function add_integral_term_to_Jacobian_row!(jacobian::jacobian_info,
-                                            jacobian_row::NTuple{N,<:AbstractVector{mk_float}} where N,
+function add_integral_term_to_Jacobian_row!(jacobian::jacobian_info, jacobian_row::Tuple,
                                             rows_variable::Symbol, prefactor::mk_float,
-                                            term::EquationTerm, row_indices::Tuple)
+                                            term::EquationTerm, row_indices::Tuple,
+                                            overlap_factor::mk_float,
+                                            derivative_overlap_factors::NamedTuple)
 
     @inbounds begin
         integral_dim_sizes = Tuple(term.integral_dim_sizes)
@@ -1790,7 +1950,8 @@ function add_integral_term_to_Jacobian_row!(jacobian::jacobian_info,
         add_integral_term_to_Jacobian_row!(jacobian, jacobian_row, rows_variable, prefactor,
                                            term, row_indices, term.state_variable,
                                            integral_dim_sizes, integrand_prefactor,
-                                           term.integral_wgts)
+                                           term.integral_wgts, overlap_factor,
+                                           derivative_overlap_factors)
 
         return nothing
     end
@@ -1799,12 +1960,12 @@ end
 # Separate internal function so that `integral_dim_sizes` can be a Tuple, allowing
 # `CartesianIndices(integral_dim_sizes)` to be type stable as the length of
 # `integral_dim_sizes` is known at compile time.
-function add_integral_term_to_Jacobian_row!(jacobian::jacobian_info,
-                                            jacobian_row::NTuple{N,<:AbstractVector{mk_float}} where N,
+function add_integral_term_to_Jacobian_row!(jacobian::jacobian_info, jacobian_row::Tuple,
                                             rows_variable::Symbol, prefactor::mk_float,
                                             term::EquationTerm, row_indices::Tuple,
                                             integrand_variable, integral_dim_sizes,
-                                            integrand_prefactor, wgts)
+                                            integrand_prefactor, wgts, overlap_factor,
+                                            derivative_overlap_factors::NamedTuple)
 
     @inbounds begin
         current_indices = term.integrand_current_indices
@@ -1823,14 +1984,17 @@ function add_integral_term_to_Jacobian_row!(jacobian::jacobian_info,
 
             if length(term.derivatives) == 0
                 column_index = get_column_index(jacobian, integral_variable_index, current_indices)
-                jacobian_row_block[column_index] += prefactor * integrand_prefactor.current_value[] * this_wgt
+                jacobian_row_block[column_index] += overlap_factor * prefactor *
+                                                    integrand_prefactor.current_value[] *
+                                                    this_wgt
             elseif length(term.derivatives) == 1
                 # Can re-use `add_derivative_term_to_Jacobian_row!()` here, with
                 # `current_indices` taking the place of the row index.
                 add_derivative_term_to_Jacobian_row!(jacobian, jacobian_row, integrand_variable,
                                                      prefactor * integrand_prefactor.current_value[] * this_wgt,
                                                      term.integral_derivative_term,
-                                                     current_indices)
+                                                     current_indices,
+                                                     derivative_overlap_factors)
             else
                 error("Multiple derivatives not supported in integral-of-derivative term yet.")
             end
@@ -1905,10 +2069,19 @@ function add_term_to_Jacobian!(jacobian::jacobian_info, rows_variable::Symbol,
         for indices_CartesianIndex ∈ CartesianIndices(rows_variable_local_ranges)
             indices = Tuple(indices_CartesianIndex)
             if boundary_skip !== nothing && boundary_skip(boundary_speeds,
-                                                          both_zero_flags, indices...,
+                                                          both_zero_flags,
+                                                          jacobian.handle_overlaps,
+                                                          indices...,
                                                           rows_variable_coords...)
                 continue
             end
+
+            overlap_factor = get_overlap_factor(indices, rows_variable_coords,
+                                                jacobian.handle_overlaps)
+            derivative_overlap_factors =
+                NamedTuple(d => get_overlap_factor(indices, rows_variable_coords,
+                                                   jacobian.handle_overlaps, idim)
+                           for (idim, d) ∈ enumerate(rows_variable_dims))
 
             row_index = get_flattened_index(rows_variable_dim_sizes, indices)
             jacobian_row = Tuple(@view block[row_index,:] for block ∈ block_row)
@@ -1916,7 +2089,8 @@ function add_term_to_Jacobian!(jacobian::jacobian_info, rows_variable::Symbol,
             set_current_values!(jacobian, terms, indices)
 
             add_term_to_Jacobian_row!(jacobian, jacobian_row, rows_variable, prefactor, terms,
-                                      indices, boundary_speeds)
+                                      indices, boundary_speeds, overlap_factor,
+                                      derivative_overlap_factors)
         end
 
         id_hash = @debug_block_synchronize_quick_ifelse(
@@ -1944,6 +2118,12 @@ this way minimises the number of places in the code where the `handle_overlaps=V
 but periodic case needs to be handled specially.
 """
 function add_periodicity_constraint_to_jacobian!(jacobian::jacobian_info)
+    if jacobian.handle_overlaps === Val(true)
+        # No need to add extra constraint, as perioidicity is already handled as part of
+        # the 'overlaps'.
+        return nothing
+    end
+
     @timeit global_timer "add_periodicity_constraint_to_jacobian!" begin
         @inbounds begin
             jacobian_matrix = jacobian.matrix

@@ -511,7 +511,7 @@ end
                                        previous_is_written)
         end
         return DebugMPISharedArray(array, dim_names, dim_ranges, accessed, is_initialized,
-                                   is_read, is_written, creation_stack_trace)
+                                   is_read, is_written, comm, creation_stack_trace)
     end
 
     # Define functions needed for AbstractArray interface
@@ -752,6 +752,23 @@ end
              for name ∈ fieldnames(typeof(A)))...)
     end
 
+    # Explicit overload for reshape() so the result is a DebugMPISharedArray.
+    # Apparently this has to be Int64, not "T where T <: Integer" to avoid a MethodError
+    # where Julia cannot choose between this method and
+    # `reshape(A::AbstractArray, dims::Int64...)`.
+    import Base: reshape
+    function reshape(A::DebugMPISharedArray, sizes::Int64...)
+        return DebugMPISharedArray(
+            (isa(getfield(A, name), AbstractArray) ?
+             reshape(getfield(A, name), sizes...) :
+             name === :dim_names ?
+             Tuple(Symbol(:dim, i) for i ∈ 1:length(sizes)) :
+             name === :dim_ranges ?
+             Tuple(1:n for n ∈ sizes) :
+             getfield(A, name)
+             for name ∈ fieldnames(typeof(A)))...)
+    end
+
     # Explicit overload for vec() so the result is a DebugMPISharedArray
     import Base: vec
     function vec(A::DebugMPISharedArray)
@@ -768,8 +785,8 @@ end
 
     # Explicit overload to avoid array when using DebugMPISharedArray Y, B and
     # SparseArray A
-    import LinearAlgebra: ldiv!, Factorization, lu, lu!
-    function ldiv!(Y::DebugMPISharedArray, A::Factorization, B::DebugMPISharedArray)
+    import LinearAlgebra: ldiv!, LU, lu, lu!
+    function ldiv!(Y::DebugMPISharedArray, A::LU, B::DebugMPISharedArray)
         @debug_track_initialized begin
             Y.is_initialized .= 1
         end
@@ -866,6 +883,57 @@ end
     import Base: strides
     function strides(A::DebugMPISharedArray)
         return strides(A.data)
+    end
+
+    function LinearAlgebra.BLAS.trsm!(side::AbstractChar, ul::AbstractChar,
+                                      tA::AbstractChar, dA::AbstractChar, alpha::Float64,
+                                      A::DebugMPISharedArray{Float64,2},
+                                      B::DebugMPISharedArray{Float64,2})
+        A.is_read .= true
+        A.accessed[] = true
+        B.is_read .= true
+        B.is_written .= true
+        B.accessed[] = true
+        return LinearAlgebra.BLAS.trsm!(side, ul, tA, dA, alpha, A.data, B.data)
+    end
+
+    function LinearAlgebra.BLAS.trsv!(uplo::AbstractChar, trans::AbstractChar,
+                                      diag::AbstractChar, A::AbstractMatrix{Float64},
+                                      B::DebugMPISharedArray{Float64})
+        B.is_read .= true
+        B.is_written .= true
+        B.accessed[] = true
+        return LinearAlgebra.BLAS.trsv!(uplo, trans, diag, A, B.data)
+    end
+
+    function LinearAlgebra.LAPACK.getrf!(A::DebugMPISharedArray{Float64,2},
+                                         ipiv::DebugMPISharedArray{Int64,1};
+                                         check::Bool=false)
+        A.is_read .= true
+        A.is_written .= true
+        A.accessed[] = true
+        ipiv.is_read .= true
+        ipiv.is_written .= true
+        ipiv.is_initialized .= true
+        ipiv.accessed[] = true
+        return LinearAlgebra.LAPACK.getrf!(A.data, ipiv.data; check)
+    end
+
+    import SparseArrays: FixedSparseCSC
+    function FixedSparseCSC(m::Integer, n::Integer,
+                                    colptr::Union{Vector,DebugMPISharedArray},
+                                    rowval::Union{Vector,DebugMPISharedArray},
+                                    nzval::DebugMPISharedArray)
+        return FixedSparseCSC(m, n, colptr, rowval, nzval.data)
+    end
+    function FixedSparseCSC(m::Integer, n::Integer,
+                                    colptr::Union{Vector,DebugMPISharedArray},
+                                    rowval::DebugMPISharedArray, nzval::Vector)
+        return FixedSparseCSC(m, n, colptr, rowval.data, nzval)
+    end
+    function FixedSparseCSC(m::Integer, n::Integer, colptr::DebugMPISharedArray,
+                                    rowval::Vector, nzval::Vector)
+        return FixedSparseCSC(m, n, colptr.data, rowval, nzval)
     end
 
     # Keep a global Vector of references to all created DebugMPISharedArray
@@ -1063,9 +1131,23 @@ end
         and returns `false` (rather than calling `error()`) if the combination would
         cause an error.
     """
-    function debug_check_shared_array(array; check_redundant=false, comm=comm_block[])
+    function debug_check_shared_array(array, sync_comm; check_redundant=false)
+        array_comm = array.comm
+        array_comm_size = MPI.Comm_size(array_comm)
+        sync_comm_size = MPI.Comm_size(sync_comm)
+
+        # We assume that one of the communicators is always a subset of the other, so we
+        # can get away with just comparing the sizes rather than having to figure out what
+        # all the ranks are in both of them.
+        if array_comm_size < sync_comm_size
+            comm = array_comm
+            comm_size = array_comm_size
+        else
+            comm = sync_comm
+            comm_size = sync_comm_size
+        end
+
         comm_rank = MPI.Comm_rank(comm)
-        comm_size = MPI.Comm_size(comm)
 
         dims = size(array)
         global_dims = (dims..., comm_size)
@@ -1161,15 +1243,15 @@ end
     function debug_check_shared_memory(; comm=comm_block[], kwargs...)
         if comm == comm_anysv_subblock[]
             for array ∈ global_anysv_debugmpisharedarray_store
-                debug_check_shared_array(array; comm=comm, kwargs...)
+                debug_check_shared_array(array, comm; kwargs...)
             end
         elseif comm == comm_anyzv_subblock[]
             for array ∈ global_anyzv_debugmpisharedarray_store
-                debug_check_shared_array(array; comm=comm, kwargs...)
+                debug_check_shared_array(array, comm; kwargs...)
             end
         else
             for array ∈ global_debugmpisharedarray_store
-                debug_check_shared_array(array; comm=comm, kwargs...)
+                debug_check_shared_array(array, comm; kwargs...)
             end
         end
         return nothing
@@ -1201,8 +1283,10 @@ block, it is called simultaneously on all blocks. It seems likely that this will
 true, but if it ever changes (i.e. different blocks doing totally different work), the
 debugging routines need to be updated.
 """
-@timeit_debug global_timer _block_synchronize(call_site::Union{Nothing,UInt64}) = begin
-    MPI.Barrier(comm_block[])
+@timeit_debug global_timer _block_synchronize(call_site::Union{Nothing,UInt64};
+                                              comm=comm_block[]) = begin
+    MPI.Barrier(comm)
+    comm_size = MPI.Comm_size(comm)
 
     @debug_block_synchronize_backtrace begin
         st = stacktrace()
@@ -1215,9 +1299,8 @@ debugging routines need to be updated.
         signaturestring = string([string(s.file, s.line) for s ∈ st]...)
 
         hash = sha256(signaturestring)
-        all_hashes = reshape(MPI.Allgather(hash, comm_block[]), length(hash),
-                             block_size[])
-        for i ∈ 1:block_size[]
+        all_hashes = reshape(MPI.Allgather(hash, comm), length(hash), comm_size)
+        for i ∈ 1:comm_size
             h = all_hashes[:, i]
             if h != hash
                 error("_block_synchronize() called inconsistently\n",
@@ -1232,7 +1315,7 @@ debugging routines need to be updated.
             error("Got call_site=nothing. This should not happen when debugging with "
                   * "@debug_block_synchronize_quick.")
         end
-        all_hashes = MPI.Allgather(call_site, comm_block[])
+        all_hashes = MPI.Allgather(call_site, comm)
         if !all(h -> h == all_hashes[1], all_hashes)
             error("_block_synchronize() called inconsistently")
         end
@@ -1248,7 +1331,7 @@ debugging routines need to be updated.
         @debug_detect_redundant_block_synchronize previous_was_unnecessary = true
         for array ∈ global_debugmpisharedarray_store
 
-            debug_check_shared_array(array)
+            debug_check_shared_array(array, comm)
 
             @debug_detect_redundant_block_synchronize begin
                 # debug_detect_redundant_is_active[] is set to true at the beginning of
@@ -1259,7 +1342,7 @@ debugging routines need to be updated.
                 # worth the effort to trim them down to the absolute minimum.
                 if debug_detect_redundant_is_active[]
 
-                    if !debug_check_shared_array(array, check_redundant=true)
+                    if !debug_check_shared_array(array, comm; check_redundant=true)
                         # If there was a failure for at least one array, the previous
                         # _block_synchronize was necessary - if the previous call was not
                         # there, for this array array.is_read and array.is_written would
@@ -1322,7 +1405,7 @@ debugging routines need to be updated.
         _anysv_subblock_synchronize(missing)
         _anyzv_subblock_synchronize(missing)
 
-        MPI.Barrier(comm_block[])
+        MPI.Barrier(comm)
     end
 end
 
@@ -1353,13 +1436,15 @@ end
 """
 Internal function called by `anysv` synchronization macros.
 """
-function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
-    if comm_anysv_subblock[] == MPI.COMM_NULL
+function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64};
+                                     comm=comm_anysv_subblock[])
+    if comm == MPI.COMM_NULL
         # No synchronization to do for a null communicator
         return nothing
     end
 
-    MPI.Barrier(comm_anysv_subblock[])
+    MPI.Barrier(comm)
+    comm_size = MPI.Comm_size(comm)
 
     @debug_block_synchronize_backtrace begin
         st = stacktrace()
@@ -1372,9 +1457,8 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         signaturestring = string([string(s.file, s.line) for s ∈ st]...)
 
         hash = sha256(signaturestring)
-        all_hashes = reshape(MPI.Allgather(hash, comm_anysv_subblock[]), length(hash),
-                             MPI.Comm_size(comm_anysv_subblock[]))
-        for i ∈ 1:anysv_subblock_size[]
+        all_hashes = reshape(MPI.Allgather(hash, comm), length(hash), comm_size)
+        for i ∈ 1:comm_size
             h = all_hashes[:, i]
             if h != hash
                 error("_anysv_subblock_synchronize() called inconsistently\n",
@@ -1392,7 +1476,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         # If call_site===missing, then this function was called from inside
         # _block_synchronize(), and the call site was already checked there.
         if call_site !== missing
-            all_hashes = MPI.Allgather(call_site, comm_anysv_subblock[])
+            all_hashes = MPI.Allgather(call_site, comm)
             if !all(h -> h == all_hashes[1], all_hashes)
                 error("_anysv_subblock_synchronize() called inconsistently")
             end
@@ -1406,7 +1490,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         # * If an element is not written to, any rank can read it.
         # * If an element is written to, only the rank that writes to it should read it.
         #
-        # Check each array that was shared across comm_anysv_subblock[] as its
+        # Check each array that was shared across comm as its
         # communicator (global_anysv_debugmpisharedarray_store). Also check the slice of
         # each array shared across comm_block[] that may be accessed inside an anysv
         # region (i.e. the slice including only the r- and z-indices that are accessed
@@ -1423,9 +1507,14 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         local_z_inds = loop_ranges_store[(:anysv,)].z
         function get_local_slice(array)
             if !(:r ∈ array.dim_names && :z ∈ array.dim_names)
-                # Array does not have both r- and z-dimensions, so there is no slice that
-                # is allowed to be accessed inside an anysv region.
-                return nothing
+                # Array does not have both r- and z-dimensions. Arrays without r- and
+                # z-dimensions created in moment_kinetics should not be accessed inside an
+                # anysv region. However, buffer arrays in external packages (for example
+                # MPIStaticCondensations) will not be allocated with r- or z-dimensions,
+                # and might end up in global_debugmpisharedarray_store if they are created
+                # on sub-communicators rather than comm_anysv_subblock[], in which case we
+                # still want to check them.
+                return array
             end
 
             r_dims = findall(array.dim_names .== :r)
@@ -1455,7 +1544,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
                 continue
             end
 
-            debug_check_shared_array(array; comm=comm_anysv_subblock[])
+            debug_check_shared_array(array, comm)
 
             @debug_detect_redundant_block_synchronize begin
                 # debug_detect_redundant_is_active[] is set to true at the beginning of
@@ -1466,8 +1555,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
                 # worth the effort to trim them down to the absolute minimum.
                 if debug_detect_redundant_is_active[]
 
-                    if !debug_check_shared_array(array; check_redundant=true,
-                                                 comm_anysv_subblock)
+                    if !debug_check_shared_array(array, comm; check_redundant=true)
                         # If there was a failure for at least one array, the previous
                         # _block_synchronize was necessary - if the previous call was not
                         # there, for this array array.is_read and array.is_written would
@@ -1497,7 +1585,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
                 # Check the previous call was unnecessary on all processes, not just
                 # this one
                 previous_was_unnecessary = MPI.Allreduce(previous_was_unnecessary,
-                                                         MPI.Op(&, Bool), comm_anysv_subblock[])
+                                                         MPI.Op(&, Bool), comm)
 
                 if (previous_was_unnecessary && global_size[] > 1)
                     # The intention of this debug block is to detect when calls to
@@ -1524,7 +1612,7 @@ function _anysv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
             end
         end
 
-        MPI.Barrier(comm_anysv_subblock[])
+        MPI.Barrier(comm)
     end
 end
 
@@ -1555,13 +1643,15 @@ end
 """
 Internal function called by `anyzv` synchronization macros.
 """
-function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
-    if comm_anyzv_subblock[] == MPI.COMM_NULL
+function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64};
+                                     comm=comm_anyzv_subblock[])
+    if comm == MPI.COMM_NULL
         # No synchronization to do for a null communicator
         return nothing
     end
 
-    MPI.Barrier(comm_anyzv_subblock[])
+    MPI.Barrier(comm)
+    comm_size = MPI.Comm_size(comm)
 
     @debug_block_synchronize_backtrace begin
         st = stacktrace()
@@ -1574,9 +1664,8 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         signaturestring = string([string(s.file, s.line) for s ∈ st]...)
 
         hash = sha256(signaturestring)
-        all_hashes = reshape(MPI.Allgather(hash, comm_anyzv_subblock[]), length(hash),
-                             MPI.Comm_size(comm_anyzv_subblock[]))
-        for i ∈ 1:anyzv_subblock_size[]
+        all_hashes = reshape(MPI.Allgather(hash, comm), length(hash), comm_size)
+        for i ∈ 1:comm_size
             h = all_hashes[:, i]
             if h != hash
                 error("_anyzv_subblock_synchronize() called inconsistently\n",
@@ -1594,7 +1683,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         # If call_site===missing, then this function was called from inside
         # _block_synchronize(), and the call site was already checked there.
         if call_site !== missing
-            all_hashes = MPI.Allgather(call_site, comm_anyzv_subblock[])
+            all_hashes = MPI.Allgather(call_site, comm)
             if !all(h -> h == all_hashes[1], all_hashes)
                 error("_anyzv_subblock_synchronize() called inconsistently")
             end
@@ -1608,7 +1697,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         # * If an element is not written to, any rank can read it.
         # * If an element is written to, only the rank that writes to it should read it.
         #
-        # Check each array that was shared across comm_anyzv_subblock[] as its
+        # Check each array that was shared across comm as its
         # communicator (global_anyzv_debugmpisharedarray_store). Also check the slice of
         # each array shared across comm_block[] that may be accessed inside an anyzv
         # region (i.e. the slice including only the r-indices that are accessed inside the
@@ -1624,9 +1713,14 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
         local_r_inds = loop_ranges_store[(:anyzv,)].r
         function get_local_slice(array)
             if :r ∉ array.dim_names
-                # Array does not have an r-dimension, so there is no slice that is allowed
-                # to be accessed inside an anyzv region.
-                return nothing
+                # Array does not have an r-dimension. Arrays without an r-dimension
+                # created in moment_kinetics should not be accessed inside an anyzv
+                # region. However, buffer arrays in external packages (for example
+                # MPIStaticCondensations) will not be allocated with an r-dimension, and
+                # might end up in global_debugmpisharedarray_store if they are created on
+                # sub-communicators rather than comm_anyzv_subblock[], in which case we
+                # still want to check them.
+                return array
             end
 
             r_dims = findall(array.dim_names .== :r)
@@ -1650,7 +1744,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
                 continue
             end
 
-            debug_check_shared_array(array; comm=comm_anyzv_subblock[])
+            debug_check_shared_array(array, comm)
 
             @debug_detect_redundant_block_synchronize begin
                 # debug_detect_redundant_is_active[] is set to true at the beginning of
@@ -1661,8 +1755,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
                 # worth the effort to trim them down to the absolute minimum.
                 if debug_detect_redundant_is_active[]
 
-                    if !debug_check_shared_array(array; check_redundant=true,
-                                                 comm_anyzv_subblock)
+                    if !debug_check_shared_array(array, comm; check_redundant=true)
                         # If there was a failure for at least one array, the previous
                         # _block_synchronize was necessary - if the previous call was not
                         # there, for this array array.is_read and array.is_written would
@@ -1692,7 +1785,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
                 # Check the previous call was unnecessary on all processes, not just
                 # this one
                 previous_was_unnecessary = MPI.Allreduce(previous_was_unnecessary,
-                                                         MPI.Op(&, Bool), comm_anyzv_subblock[])
+                                                         MPI.Op(&, Bool), comm)
 
                 if (previous_was_unnecessary && global_size[] > 1)
                     # The intention of this debug block is to detect when calls to
@@ -1719,7 +1812,7 @@ function _anyzv_subblock_synchronize(call_site::Union{Nothing,Missing,UInt64})
             end
         end
 
-        MPI.Barrier(comm_anyzv_subblock[])
+        MPI.Barrier(comm)
     end
 end
 
