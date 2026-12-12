@@ -343,6 +343,10 @@ function setup_global_weak_form_matrix!(QQ_global::Array{mk_float,2}, lobatto, r
         end
         # requires RHS vector b[1],b[end] = boundary values
     end
+    if periodic_bc && coord.nrank != 1
+        #error("periodic boundary conditions not supported when dimension is distributed")
+        println("WARNING: periodic boundary conditions not supported in `setup_global_strong_form_matrix!()` when dimension is distributed")
+    end
     if periodic_bc
         # Make periodic boundary condition by modifying elements of matrix for duplicate point
         # add assembly contribution to lower endpoint from upper endpoint

@@ -9,6 +9,7 @@ export MPISharedArray
 
 using ..debugging
 
+using MPI
 using OrderedCollections: OrderedDict
 
 """
@@ -36,6 +37,7 @@ const OptionsDict = OrderedDict{String,Any}
         is_initialized::TIntArray
         is_read::TBoolArray
         is_written::TBoolArray
+        comm::MPI.Comm
         creation_stack_trace::String
         @debug_detect_redundant_block_synchronize begin
             previous_is_read::TBoolArray
