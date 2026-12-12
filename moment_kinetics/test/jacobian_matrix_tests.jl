@@ -477,6 +477,11 @@ function test_get_pdf_term(test_input::AbstractDict, label::String, get_term::Fu
     this_test_input["output"]["run_name"] *= "_$counter"
     println("        - $label")
 
+    if this_test_input["timestepping"]["kinetic_electron_preconditioner"] == "static_condensation"
+        # static_condensation preconditioner does not support distributed-MPI parallelism
+        # yet. This workaround should be removed once it does.
+        pop!(this_test_input["z"], "nelement_local", 1)
+    end
     if occursin("lu", this_test_input["timestepping"]["kinetic_electron_preconditioner"])
         # lu preconditioners do not support distributed-MPI parallelism.
         pop!(this_test_input["z"], "nelement_local", 1)
