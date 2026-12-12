@@ -155,6 +155,159 @@ end
 end
 
 """
+    hard_force_moment_constraints_ddt!(f_out, f_in, moments, vpa)
+
+Force the moment constraints on a time derivative, needed for the system being evolved to
+be applied to `f`.
+f_out-f_in = dt*df/dt, and f_in has already had the constraints enforced, so if the
+constraints are enforced on f_out, then df/dt is a time derivative that does not perturb
+the constraints. As we are enforcing constraints on df/dt as part of an explicit timestep,
+at a time point where the value of f is f_in, we want to use f_in rather than f_out to
+construct the corrections.
+
+Note this function assumes the input is given at a single spatial position.
+"""
+@timeit global_timer hard_force_moment_constraints_ddt!(f_out, f_in, moments, vpa, vperp) = begin
+    if !moments.enforce_conservation
+        # Imposing moment constraints has been explicitly disabled.
+        return nothing
+    end
+
+    if moments.evolve_p
+        # f_out_new = f_out + (A + B*wpa + C*(wpa^2 + wperp^2))*f_in
+        # Constraints:
+        #   1 = ∫f_out_new d^3w
+        #   0 = ∫wpa*f_out_new d^3w
+        #   3/2 = ∫(wpa^2 + wperp^2)*f_out_new d^3w
+        #
+        # Assume constraints already applied to f_in so
+        #   1 = ∫f_in d^3w
+        #   0 = ∫wpa*f_in d^3w
+        #   3/2 = ∫(wpa^2 + wperp^2)*f_in d^3w
+        #
+        # Define
+        # I0 = ∫f_out dwpa
+        # I1 = ∫wpa*f_out dwpa
+        # I2 = ∫(wpa^2 + wperp^2)*f_out dwpa
+        # J3 = ∫(wpa^2 + wperp^2)*wpa*f_in dwpa
+        # J4 = ∫(wpa^2 + wperp^2)^2*f_in dwpa
+        # J5 = ∫wpa^2 * f_in dwpa
+
+        # gives 3 simultaneous equations
+        #   I0 + A + 0*B + 3/2*C = 1
+        #   I1 + 0*A + B*J5 + C*J3 = 0
+        #   I2 + 3/2*A + B*J3 + C*J4 = 3/2
+        #
+        # Using an inverted matrix to solve for A, B, C, the result is:
+        #
+        # determinant = J4*J5 - J3^2 - 9/4*J5
+        # A = ((1 - I0)*(J4*J5 - J3^2) - 1.5*I1*J3 - 1.5*(1.5 - I2)*J5)) / determinant
+        # B = (1.5*(1 - I0)*J3 - I1*(J4 - 9/4) - (1.5 - I2)*J3) / determinant
+        # C = (-1.5*(1 - I0)*J5 + I1*J3 + (1.5 - I2)*J5) / determinant
+
+        I0 = integral((vperp,vpa)->(1), f_out, vperp, vpa)
+        I1 = integral((vperp,vpa)->(vpa), f_out, vperp, vpa)
+        I2 = integral((vperp,vpa)->(vpa^2 + vperp^2), f_out, vperp, vpa)
+        J3 = integral((vperp,vpa)->((vpa^2 + vperp^2)*vpa), f_in, vperp, vpa)
+        J4 = integral((vperp,vpa)->((vpa^2 + vperp^2)^2), f_in, vperp, vpa)
+        J5 = integral((vperp,vpa)->(vpa^2), f_in, vperp, vpa)
+
+        determinant = J4*J5 - J3^2 - 2.25*J5
+        A = ((1.0 - I0)*(J4*J5 - J3^2) - 1.5*I1*J3 - 1.5*(1.5 - I2)*J5) / determinant
+        B = (1.5*(1.0 - I0)*J3 -I1*(J4 - 2.25) - (1.5 - I2)*J3) / determinant
+        C = (-1.5*(1.0 - I0)*J5 + I1*J3 + (1.5 - I2)*J5) / determinant
+        @loop_vperp_vpa ivperp ivpa begin
+            f_out[ivpa,ivperp] = f_out[ivpa,ivperp] + (A + B*vpa.grid[ivpa] + C*(vpa.grid[ivpa]^2 + vperp.grid[ivperp]^2)) * f_in[ivpa,ivperp]
+        end
+    elseif moments.evolve_n_upar
+        error("not implemented yet")
+        # fnew = (A + B*wpa)*f
+        # Constraints:
+        #   1 = ∫fnew d^3w
+        #   0 = ∫wpa*fnew d^3w
+        #
+        # Define
+        # I0 = ∫f dwpa
+        # I1 = ∫wpa*f dwpa
+        # I2 = ∫wpa^2 * f dwpa
+        # (note that I2 is not the same in the evolve_p = true case, where it is instead I5)
+        #
+        # gives 2 simultaneous equations
+        #   A*I0 + B*I1 = 1
+        #   A*I1 + B*I2 = 0
+        #
+        # Using an inverted matrix to solve for A, B, the result is:
+        #
+        # determinant = I0*I2 - I1^2
+        # A = I2 / determinant
+        # B = -I1 / determinant
+
+        I0 = integral((vperp,vpa)->(1), @view(f[:,:]), vperp, vpa)
+        I1 = integral((vperp,vpa)->(vpa), @view(f[:,:]), vperp, vpa)
+        I2 = integral((vperp,vpa)->(vpa^2), @view(f[:,:]), vperp, vpa)
+        determinant = I0*I2 - I1^2
+        A = I2 / determinant
+        B = -I1 / determinant
+
+        @. f = A*f + B*vpa.grid*f
+
+        C = NaN
+    elseif moments.evolve_density
+        error("not implemented yet")
+        I0 = integral((vperp,vpa)->(1), @view(f[:,:]), vperp, vpa)
+        A = 1.0 / I0
+        @. f = A * f
+
+        B = NaN
+        C = NaN
+    else
+        A = NaN
+        B = NaN
+        C = NaN
+    end
+
+    return A, B, C
+end
+@timeit global_timer hard_force_moment_constraints_ddt!(
+                         f_out::AbstractArray{mk_float,4},
+                         f_in::AbstractArray{mk_float,4}, moments, vpa, vperp) = begin
+    if !moments.enforce_conservation
+        # Imposing moment constraints has been explicitly disabled.
+        return nothing
+    end
+
+    #A = moments.electron.constraints_A_coefficient
+    #B = moments.electron.constraints_B_coefficient
+    #C = moments.electron.constraints_C_coefficient
+    @begin_r_z_region()
+    @loop_r_z ir iz begin
+        #A[iz,ir], B[iz,ir], C[iz,ir] =
+            hard_force_moment_constraints_ddt!(@view(f_out[:,:,iz,ir]),
+                                               @view(f_in[:,:,iz,ir]), moments, vpa,
+                                               vperp)
+    end
+end
+@timeit global_timer hard_force_moment_constraints_ddt!(
+                         f_out::AbstractArray{mk_float,5},
+                         f_in::AbstractArray{mk_float,5}, moments, vpa, vperp) = begin
+    if !moments.enforce_conservation
+        # Imposing moment constraints has been explicitly disabled.
+        return nothing
+    end
+
+    #A = moments.ion.constraints_A_coefficient
+    #B = moments.ion.constraints_B_coefficient
+    #C = moments.ion.constraints_C_coefficient
+    @begin_s_r_z_region()
+    @loop_s_r_z is ir iz begin
+        #A[iz,ir,is], B[iz,ir,is], C[iz,ir,is] =
+            hard_force_moment_constraints_ddt!(@view(f_out[:,:,iz,ir,is]),
+                                               @view(f_in[:,:,iz,ir,is]), moments, vpa,
+                                               vperp)
+    end
+end
+
+"""
     hard_force_moment_constraints_neutral!(f, moments, vz)
 
 Force the moment constraints needed for the system being evolved to be applied to `f`.

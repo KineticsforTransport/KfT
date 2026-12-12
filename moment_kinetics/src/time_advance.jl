@@ -56,7 +56,9 @@ using ..boundary_conditions: vpagrid_to_vpa, enforce_v_boundary_condition_local!
                              skip_p_electron_bc_points_in_Jacobian_z_solve_z_periodic_serial
 using ..input_structs
 using ..moment_constraints: hard_force_moment_constraints!,
+                            hard_force_moment_constraints_ddt!,
                             hard_force_moment_constraints_neutral!,
+                            hard_force_moment_constraints_neutral_ddt!,
                             moment_constraints_on_residual!
 using ..advection: setup_advection
 using ..z_advection: update_speed_z!, z_advection!
@@ -4197,6 +4199,11 @@ implementation), a call needs to be made with `dt` scaled by some coefficient.
                                                 diagnose_entropy_production = update_entropy_diagnostic)
                 write_debug_IO("explicit_fp_collisions_weak_form_Maxwellian_cross_species!")
             end
+        end
+
+        hard_force_moment_constraints_ddt!(fvec_out.pdf, fvec_in.pdf, moments, vpa, vperp)
+        if composition.n_neutral_species > 0
+            hard_force_moment_constraints_neutral_ddt!(fvec_out.pdf_neutral, fvec_in.pdf_neutral, moments, vz)
         end
     end
     # End of advance for distribution function
