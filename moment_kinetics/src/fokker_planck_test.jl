@@ -34,7 +34,7 @@ Function computing G, defined by
 ```
 with 
 ```math
-F = c_{\\rm ref}^3 F_{\\rm Maxwellian} / n_{\\rm ref}
+F = c_\\mathrm{ref}^3 F_\\mathrm{Maxwellian} / n_\\mathrm{ref}
 ```
 the normalised Maxwellian. 
 See Plasma Confinement, R. D. Hazeltine & J. D. Meiss, 2003, Dover Publications, pg 184, Chpt 5.2, Eqn (5.49).
@@ -59,7 +59,7 @@ Function computing H, defined by
 ```
 with 
 ```math
-F = c_{\\rm ref}^3 F_{\\rm Maxwellian} / n_{\\rm ref}
+F = c_\\mathrm{ref}^3 F_\\mathrm{Maxwellian} / n_\\mathrm{ref}
 ```
 the normalised Maxwellian. 
 See Plasma Confinement, R. D. Hazeltine & J. D. Meiss, 2003, Dover Publications, pg 184, Chpt 5.2, Eqn (5.49).
@@ -106,9 +106,9 @@ end
 """
 Function computing the normalised speed variable 
 ```math
-\\eta = \\frac{\\sqrt{(v_\\| - u_\\|)^2 + v_\\perp^2}}{v_{\\rm th}}
+\\eta = \\frac{\\sqrt{(v_\\| - u_\\|)^2 + v_\\perp^2}}{v_\\mathrm{th}}
 ```
-with \$v_{\\rm th} = \\sqrt{2 p / n m}\$ the thermal speed, and \$p\$ the pressure,
+with \$v_\\mathrm{th} = \\sqrt{2 p / n m}\$ the thermal speed, and \$p\$ the pressure,
  \$n\$ the density and \$m\$ the mass.
 """
 function eta_func(upar::mk_float,vth::mk_float,
@@ -205,7 +205,7 @@ function dHdvpa_Maxwellian(dens::mk_float,upar::mk_float,vth::mk_float,
 end
 
 """
-Function computing \$ F_{\\rm Maxwellian} \$.
+Function computing \$ F_\\mathrm{Maxwellian} \$.
 """
 function F_Maxwellian(dens::mk_float,upar::mk_float,vth::mk_float,
                         vpa,vperp,ivpa,ivperp)
@@ -215,7 +215,7 @@ function F_Maxwellian(dens::mk_float,upar::mk_float,vth::mk_float,
 end
 
 """
-Function computing \$ F_{\\rm Beam} \$.
+Function computing \$ F_\\mathrm{Beam} \$.
 """
 function F_Beam(vpa0::mk_float,vperp0::mk_float,vth0::mk_float,
                         vpa,vperp,ivpa,ivperp)
@@ -229,7 +229,7 @@ Function computing
 ```math
 \\frac{\\partial F}{\\partial v_\\|}
 ```
-for \$ F = F_{\\rm Maxwellian}\$.
+for \$ F = F_\\mathrm{Maxwellian}\$.
 """
 function dFdvpa_Maxwellian(dens::mk_float,upar::mk_float,vth::mk_float,
                         vpa,vperp,ivpa,ivperp)
@@ -243,7 +243,7 @@ Function computing
 ```math
 \\frac{\\partial F}{\\partial v_\\perp}
 ```
-for \$ F = F_{\\rm Maxwellian}\$.
+for \$ F = F_\\mathrm{Maxwellian}\$.
 """
 function dFdvperp_Maxwellian(dens::mk_float,upar::mk_float,vth::mk_float,
                         vpa,vperp,ivpa,ivperp)
@@ -257,7 +257,7 @@ Function computing
 ```math
 \\frac{\\partial^2 F}{\\partial v_\\perp \\partial v_\\|}
 ```
-for \$ F = F_{\\rm Maxwellian}\$.
+for \$ F = F_\\mathrm{Maxwellian}\$.
 """
 function d2Fdvperpdvpa_Maxwellian(dens::mk_float,upar::mk_float,vth::mk_float,
                         vpa,vperp,ivpa,ivperp)
@@ -271,7 +271,7 @@ Function computing
 ```math
 \\frac{\\partial^2 F}{\\partial v_\\|^2}
 ```
-for \$ F = F_{\\rm Maxwellian}\$.
+for \$ F = F_\\mathrm{Maxwellian}\$.
 """
 function d2Fdvpa2_Maxwellian(dens::mk_float,upar::mk_float,vth::mk_float,
                         vpa,vperp,ivpa,ivperp)
@@ -285,7 +285,7 @@ Function computing
 ```math
 \\frac{\\partial^2 F}{\\partial v_\\perp^2}.
 ```
-for \$ F = F_{\\rm Maxwellian}\$.
+for \$ F = F_\\mathrm{Maxwellian}\$.
 """
 function d2Fdvperp2_Maxwellian(dens::mk_float,upar::mk_float,vth::mk_float,
                         vpa,vperp,ivpa,ivperp)
@@ -404,7 +404,7 @@ end
 # Below are functions which are used for storing and printing data from the tests 
 
 """
-Function to print the maximum error \${\\rm MAX}(|f_{\\rm numerical}-f_{\\rm exact}|)\$.
+Function to print the maximum error \$\\mathrm{MAX}(|f_\\mathrm{numerical}-f_\\mathrm{exact}|)\$.
 """
 function print_test_data(func_exact,func_num,func_err,func_name)
     @. func_err = abs(func_num - func_exact)
@@ -414,10 +414,10 @@ function print_test_data(func_exact,func_num,func_err,func_name)
 end
 
 """
-Function to print the maximum error \${\\rm MAX}(|f_{\\rm numerical}-f_{\\rm exact}|)\$ and the
+Function to print the maximum error \$\\mathrm{MAX}(|f_\\mathrm{numerical}-f_\\mathrm{exact}|)\$ and the
 \$L_2\$ norm of the error 
 ```math
-\\sqrt{\\int (f - f_{\\rm exact})^2 v_\\perp d v_\\perp d v_\\|/\\int v_\\perp d v_\\perp d v_\\|}.
+\\sqrt{\\int (f - f_\\mathrm{exact})^2 v_\\perp d v_\\perp d v_\\|/\\int v_\\perp d v_\\perp d v_\\|}.
 ```
 """
 function print_test_data(func_exact,func_num,func_err,func_name,vpa,vperp,dummy;print_to_screen=true)

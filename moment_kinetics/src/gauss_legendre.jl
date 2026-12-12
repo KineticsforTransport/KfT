@@ -438,19 +438,19 @@ end
 Function to calculate the elemental anti-differentiation (integration) matrix.
 This function forms the primitive
 ```math
-F(x) = \\int^x_{x_{\\rm min}} f(x^\\prime) d x^\\prime
+F(x) = \\int^x_{x_\\mathrm{min}} f(x^\\prime) d x^\\prime
 ```
 of the function 
 ```math
 f(x) = \\sum_j f_j l_j(x),
 ```
-where \$l_j(x)\$ is the \$j^{\\rm th}\$ Lagrange polynomial on the element and \$f_j = f(x_j)\$,
-with \$x_j\$ \$j^{\\rm th}\$ collocation point on the element. We find \$F(x)\$ at the collocation
+where \$l_j(x)\$ is the \$j^\\mathrm{th}\$ Lagrange polynomial on the element and \$f_j = f(x_j)\$,
+with \$x_j\$ \$j^\\mathrm{th}\$ collocation point on the element. We find \$F(x)\$ at the collocation
 points on the element, giving a series of integrals to evaluate:
 ```math
 F(x_i) = \\int^{x_i}_{-1} f(x^\\prime) d x^\\prime = \\sum_j f_j \\int^{x_i}_{-1} l_j(x^\\prime) d x^\\prime,
 ```
-where we have used that \$x_{\\rm min} = -1\$ on the elemental grid.
+where we have used that \$x_\\mathrm{min} = -1\$ on the elemental grid.
 Changing to a normalised coordinate \$y\$ suitable for Gaussian quadrature 
 ```math
 x^\\prime = \\frac{x_i + 1}{2} y + \\frac{x_i - 1}{2}

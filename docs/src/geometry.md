@@ -28,7 +28,7 @@ If `rhostar` is not set then it is computed from reference parameters.
 
 ### [geometry] option = "constant-helical"
 
-Here $b_\zeta = \sqrt{1 - b_z^2}$ is a constant, $b_z$ is a constant input parameter ("pitch") and $B$ is taken to be 1 with respect to the reference value $B_{\rm ref}$.
+Here $b_\zeta = \sqrt{1 - b_z^2}$ is a constant, $b_z$ is a constant input parameter ("pitch") and $B$ is taken to be 1 with respect to the reference value $B_\mathrm{e}$.
 
 ### [geometry] option = "1D-mirror"
 
@@ -36,7 +36,7 @@ Here $b_\zeta = \sqrt{1 - b_z^2}$ is a constant, $b_z$ is a constant input param
 the function 
 ```math
 \begin{equation}
-\frac{B(z)}{B_{\rm ref}} = 
+\frac{B(z)}{B_\mathrm{ref}} = 
     1 + \Delta B \left( 2\left(\frac{2z}{L_z}\right)^2 - \left(\frac{2z}{L_z}\right)^4\right)
 \end{equation}
 ```

@@ -88,10 +88,12 @@ using ..nonlinear_solvers: setup_nonlinear_solve, newton_solve!
 Function for reading Fokker Planck collision operator input parameters. 
 Structure the namelist as follows.
 
-    [fokker_planck_collisions]
-    use_fokker_planck = true
-    nuii = 1.0
-    frequency_option = "manual"
+```
+[fokker_planck_collisions]
+use_fokker_planck = true
+nuii = 1.0
+frequency_option = "manual"
+```
 """
 function setup_fkpl_collisions_input(toml_input::AbstractDict, warn_unexpected::Bool)
     reference_params = setup_reference_parameters(toml_input, warn_unexpected)
@@ -934,10 +936,10 @@ Function to setup nonlinear_solver struct for implicit
 Fokker-Planck collisions. An input namelist of form
 
 ```
-    [fokker_planck_collisions_nonlinear_solver]
-    atol = 1.0e-10
-    rtol = 0.0
-    ...
+[fokker_planck_collisions_nonlinear_solver]
+atol = 1.0e-10
+rtol = 0.0
+...
 ```
 is used, with the same defaults as the main
 `[nonlinear_solver]` namelist, apart from `atol`

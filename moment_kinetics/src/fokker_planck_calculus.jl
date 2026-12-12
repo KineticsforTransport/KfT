@@ -2017,7 +2017,7 @@ function test_rosenbluth_potential_boundary_data(rpbd::rosenbluth_potential_boun
 end
 
 """
-Function to compute the maximum error \${\\rm MAX}|f_{\\rm numerical}-f_{\\rm exact}|\$ for
+Function to compute the maximum error \$\\mathrm{MAX}|f_\\mathrm{numerical}-f_\\mathrm{exact}|\$ for
 instances of `vpa_vperp_boundary_data`.
 """
 function test_boundary_data(func,func_exact,func_name,vpa,vperp,buffer_vpa,buffer_vperp_1,buffer_vperp_2,print_to_screen)

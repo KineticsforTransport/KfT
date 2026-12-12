@@ -75,7 +75,6 @@ The energy equation is similar to [the ion one](@ref "Ion moment equations")
         + \int \frac{1}{2} m_e |\boldsymbol{v} - u_{e\parallel} \hat{\boldsymbol{z}}|^2 C_{ei} d^3 v
         + \int \frac{1}{2} m_e |\boldsymbol{v} - u_{e\parallel} \hat{\boldsymbol{z}}|^2 C_{en} d^3 v \nonumber \\
 &\qquad + \frac{3}{2} S_{e,p} \\
-
 &\frac{3}{2} \frac{\partial p_e}{\partial t}
 + \frac{\partial q_{e\parallel}}{\partial z}
 + p_{e\parallel} \frac{\partial u_{e\parallel}}{\partial z}
@@ -175,31 +174,24 @@ where
 ```math
 \begin{align}
 \dot{z}_e &= v_{Te} w_\parallel \\
-
 \dot{w}_{\parallel,e} &= \frac{1}{n_e m_e v_{Te}} \frac{\partial p_{e\parallel}}{\partial z}
                          + \frac{w_\parallel}{3 p_e} \frac{\partial q_{e\parallel}}{\partial z}
                          - w_\parallel^2 \frac{\partial v_{T_e}}{\partial z} \nonumber \\
                   &\quad - \frac{1}{m_e n_e v_{Te}} (S_{e,\mathrm{mom}} - m_e u_{e\parallel} S_{e,n})
                          - \frac{w_\parallel}{2 p_e} (S_{e,p} - T_e S_{e,n}) \\
-
 \dot{w}_{\perp,e} &= \frac{w_\perp}{3 p_e} \frac{\partial q_{e\parallel}}{\partial z}
                      - w_\perp w_\parallel \frac{\partial v_{Te}}{\partial z} \nonumber \\
               &\quad - \frac{w_\perp}{2 p_e} (S_{e,p} - T_e S_{e,n}) \\
-
 \frac{\dot{F}_e}{F_e} &= w_\parallel \left( 3 \frac{\partial v_{Te}}{\partial z} - \frac{v_{Te}}{n_e} \frac{\partial n_e}{\partial z} \right)
                          - \frac{1}{p_e} \frac{\partial q_{e\parallel}}{\partial z} \nonumber \\
                   &\quad + \frac{3}{2 p_e} S_{e,p} - \frac{5}{2 n_e} S_{e,n} \\
-
 \mathcal{C}_{ee} &= \frac{v_{Te}^3}{n_e} C_{K,ee} \\
                  &= -\frac{v_{Te}^3}{n_e} \nu_{ee} \left( f_e - \frac{n_e}{\pi^{3/2} v_{Te}^3} \exp\left( -\frac{|\boldsymbol{v} - u_{e\parallel}\hat{\boldsymbol{z}}|^2}{v_{Te}^2} \right) \right) \\
                  &= - \nu_{ee} \left( F_e - \frac{1}{\pi^{3/2}} \exp\left( -w^2 \right) \right) \\
-
 \mathcal{C}_{ei} &= \frac{v_{Te}^3}{n_e} C_{K,ei} \\
                  &= -\frac{v_{Te}^3}{n_e} \nu_{ei} \left( f_e - \frac{n_e}{\pi^{3/2} v_{Te}^3} \exp\left( -\frac{|\boldsymbol{v} - u_{i\parallel}\hat{\boldsymbol{z}}|^2}{v_{Te}^2} \right) \right) \\
                  &= - \nu_{ei} \left( F_e - \frac{1}{\pi^{3/2}} \exp\left( -\left( w_\parallel - \frac{(u_{i\parallel} - u_{e\parallel})}{v_{Te}} \right)^2 - w_\perp^2 \right) \right) \\
-
 \mathcal{C}_{en} &= \text{not implemented yet} \\
-
 \mathcal{S}_{e} &= \frac{v_{Te}^3}{n_e} S_e \\
 \end{align}
 ```
@@ -231,7 +223,6 @@ becomes
         + \int \frac{1}{2} m_e (v_\parallel - u_{e\parallel})^2 \bar{C}_{ei} dv_\parallel
         + \int \frac{1}{2} m_e (v_\parallel - u_{e\parallel})^2 \bar{C}_{en} dv_\parallel \nonumber \\
 &\qquad + \frac{3}{2} S_{e,p} \\
-
 &\frac{3}{2} \frac{\partial p_e}{\partial t}
 + \frac{\partial q_{e\parallel}}{\partial z}
 + p_{e\parallel} \frac{\partial u_{e\parallel}}{\partial z}
@@ -257,28 +248,22 @@ The kinetic equation for $\bar F_e = \int F_e d^2 w_\perp$ is
 ```math
 \begin{align}
 \dot{z}_e &= v_{Te} w_\parallel \\
-
 \dot{w}_{\parallel,e} &= \frac{1}{n_e m_e v_{Te}} \frac{\partial p_{e\parallel}}{\partial z}
                          + \frac{w_\parallel}{3 p_e} \frac{\partial q_{e\parallel}}{\partial z}
                          - w_\parallel^2 \frac{\partial v_{T_e}}{\partial z} \nonumber \\
                   &\quad - \frac{1}{m_e n_e v_{Te}} (S_{e,\mathrm{mom}} - m_e u_{e\parallel} S_{e,n})
                          - \frac{w_\parallel}{2 p_e} (S_{i,p} - T_e S_{e,n}) \\
-
 \frac{\dot{\bar{F}}_e}{\bar{F}_e} &= w_\parallel \left( \frac{\partial v_{Te}}{\partial z} - \frac{v_{Te}}{n_e} \frac{\partial n_e}{\partial z} \right)
                                      - \frac{1}{3 p_e} \frac{\partial q_{e\parallel}}{\partial z} \nonumber \\
                               &\quad + \frac{1}{2 p_e} S_{e,p}
                                      - \frac{3}{2 n_e} S_{e,n} \\
-
 \bar{\mathcal{C}}_{ee} &= \frac{v_{Te}}{n_e} \bar{C}_{K,ee} \\
                        &= -\frac{v_{Te}}{n_e} \nu_{ee} \left( \bar{f}_e - \frac{n_e}{\sqrt{\pi} \sqrt{2 T_{e\parallel}/m_e}} \exp\left( -\frac{m_e (v_\parallel - u_{e\parallel})^2}{2 T_{e\parallel}} \right) \right) \\
                        &= - \nu_{ee} \left( \bar{F}_e - \frac{1}{\sqrt{3 \pi}} \exp\left( - \frac{w_\parallel^2}{3} \right) \right) \\
-
 \bar{\mathcal{C}}_{ei} &= \frac{v_{Te}}{n_e} \bar{C}_{K,ei} \\
                        &= -\frac{v_{Te}}{n_e} \nu_{ei} \left( \bar{f}_e - \frac{n_e}{\sqrt{\pi} \sqrt{2 T_{e\parallel}/m_e}} \exp\left( -\frac{m_e (v_\parallel - u_{i\parallel})^2}{2 T_{e\parallel}} \right) \right) \\
                        &= - \nu_{ei} \left( \bar{F}_e - \frac{1}{\sqrt{3 \pi}} \exp\left( - \frac{\left( w_\parallel - \frac{(u_{i\parallel} - u_{e\parallel})}{v_{Te}} \right)^2}{3} \right) \right) \\
-
 \bar{\mathcal{C}}_{en} &= \text{not implemented yet} \\
-
 \bar{\mathcal{S}}_{e} &= \frac{v_{Te}}{n_e} \bar{S}_e = \frac{v_{Te}}{n_e} \int S_e d^2 v_\perp \\
 \end{align}
 ```
@@ -298,9 +283,7 @@ The moment equations become
 ```math
 \begin{align}
 \hat{n}_e &= \hat{n}_i \\
-
 \hat{u}_{e\parallel} &= \hat{u}_{i\parallel} \\
-
 \hat{E}_\parallel &= -\frac{1}{\hat{n}_e} \frac{\partial \hat{p}_{e\parallel}}{\partial \hat{z}}
                      + \frac{\hat{F}_{ei\parallel}}{\hat{n}_e}
                      + \frac{\hat{m}_e}{\hat{n}_e} \int \hat{v}_\parallel \hat{C}_{en} d^3 \hat{v}
@@ -322,7 +305,6 @@ The moment equations become
         + \int \frac{1}{2} \hat{m}_e |\hat{\boldsymbol{v}} - \hat{u}_{e\parallel} \hat{\boldsymbol{z}}|^2 \hat{C}_{ei} d^3 v
         + \int \frac{1}{2} \hat{m}_e |\hat{\boldsymbol{v}} - \hat{u}_{e\parallel} \hat{\boldsymbol{z}}|^2 \hat{C}_{en} d^3 v \nonumber \\
 &\qquad + \frac{3}{2} \hat{S}_{e,p} \\
-
 &\frac{3}{2} \frac{\partial \hat{p}_e}{\partial \hat{t}}
 + \frac{\partial \hat{q}_{e\parallel}}{\partial \hat{z}}
 + \hat{p}_{e\parallel} \frac{\partial \hat{u}_{e\parallel}}{\partial \hat{z}}
@@ -348,32 +330,25 @@ where
 ```math
 \begin{align}
 \hat{\dot{z}}_e &= \hat{v}_{Te} w_\parallel \\
-
 \hat{\dot{w}}_{\parallel,e} &= \frac{1}{\hat{n}_e \hat{m}_e \hat{v}_{Te}} \frac{\partial \hat{p}_{e\parallel}}{\partial \hat{z}}
                                + \frac{w_\parallel}{3 \hat{p}_e} \frac{\partial \hat{q}_{e\parallel}}{\partial \hat{z}}
                                - w_\parallel^2 \frac{\partial \hat{v}_{T_e}}{\partial \hat{z}} \nonumber \\
                         &\quad - \frac{1}{\hat{m}_e \hat{n}_e \hat{v}_{Te}} (S_{e,\mathrm{mom}} - m_e u_{e\parallel} S_{e,n})
                                - \frac{w_\parallel}{2 \hat{p}_e} (\hat{S}_{e,p} - T_e S_{e,n}) \\
-
 \hat{\dot{w}}_{\perp,e} &= \frac{w_\perp}{3 \hat{p}_e} \frac{\partial \hat{q}_{e\parallel}}{\partial \hat{z}}
                            - w_\perp w_\parallel \frac{\partial \hat{v}_{Te}}{\partial \hat{z}} \nonumber \\
                     &\quad - \frac{w_\perp}{2 \hat{p}_e} ()\hat{S}_{e,p} - T_e \hat{S}_{e,n}) \\
-
 \frac{\hat{\dot{F}}_e}{F_e} &= w_\parallel \left( 3 \frac{\partial \hat{v}_{Te}}{\partial \hat{z}} - \frac{\hat{v}_{Te}}{\hat{n}_e} \frac{\partial \hat{n}_e}{\partial \hat{z}} \right)
                                - \frac{1}{\hat{p}_e} \frac{\partial \hat{q}_{e\parallel}}{\partial \hat{z}} \nonumber \\
                         &\quad + \frac{3}{2 \hat{p}_e} \hat{S}_{e,p}
                                - \frac{5}{2 \hat{n}_e} \hat{S}_{e,n} \\
-
 \hat{\mathcal{C}}_{ee} &= \frac{\hat{v}_{Te}^3}{\hat{n}_e} \hat{C}_{K,ee} \\
                        &= -\frac{\hat{v}_{Te}^3}{\hat{n}_e} \hat{\nu}_{ee} \left( \hat{f}_e - \frac{\hat{n}_e}{\pi^{3/2} \hat{v}_{Te}^3} \exp\left( -\frac{|\hat{\boldsymbol{v}} - \hat{u}_{e\parallel}\hat{\boldsymbol{z}}|^2}{\hat{v}_{Te}^2} \right) \right) \\
                        &= - \hat{\nu}_{ee} \left( F_e - \frac{1}{\pi^{3/2}} \exp\left( -w^2 \right) \right) \\
-
 \hat{\mathcal{C}}_{ei} &= \frac{\hat{v}_{Te}^3}{\hat{n}_e} \hat{C}_{K,ei} \\
                        &= -\frac{\hat{v}_{Te}^3}{\hat{n}_e} \hat{\nu}_{ei} \left( \hat{f}_e - \frac{\hat{n}_e}{\pi^{3/2} \hat{v}_{Te}^3} \exp\left( -\frac{|\hat{\boldsymbol{v}} - \hat{u}_{i\parallel}\hat{\boldsymbol{z}}|^2}{\hat{v}_{Te}^2} \right) \right) \\
                        &= - \hat{\nu}_{ei} \left( F_e - \frac{1}{\pi^{3/2}} \exp\left( -\left( w_\parallel - \frac{(\hat{u}_{i\parallel} - \hat{u}_{e\parallel})}{\hat{v}_{Te}} \right)^2 - w_\perp^2 \right) \right) \\
-
 \hat{\mathcal{C}}_{en} &= \text{not implemented yet} \\
-
 \hat{\mathcal{S}}_{e} &= \frac{\hat{v}_{Te}^3}{\hat{n}_e} \hat{S}_e \\
 \end{align}
 ```
@@ -392,7 +367,6 @@ In 1D1V the dimsionless energy equation is
         + \int \frac{1}{2} \hat{m}_e (\hat{v}_\parallel - \hat{u}_{e\parallel})^2 \hat{\bar{C}}_{ei} d\hat{v}_\parallel
         + \int \frac{1}{2} \hat{m}_e (\hat{v}_\parallel - \hat{u}_{e\parallel})^2 \hat{\bar{C}}_{en} d\hat{v}_\parallel \nonumber \\
 &\qquad + \frac{3}{2} \hat{\bar{S}}_{e,p} \\
-
 &\frac{3}{2} \frac{\partial \hat{p}_e}{\partial \hat{t}}
 + \frac{\partial \hat{q}_{e\parallel}}{\partial \hat{z}}
 + \hat{p}_{e\parallel} \frac{\partial \hat{u}_{e\parallel}}{\partial \hat{z}}
@@ -418,26 +392,20 @@ and the dimensionless kinetic equation is
 ```math
 \begin{align}
 \hat{\dot{z}}_e &= \hat{v}_{Te} w_\parallel \\
-
 \hat{\dot{w}}_{\parallel,e} &= \frac{1}{\hat{n}_e \hat{m}_e \hat{v}_{Te}} \frac{\partial \hat{p}_{e\parallel}}{\partial \hat{z}}
                                + \frac{w_\parallel}{3 \hat{p}_e} \frac{\partial \hat{q}_{e\parallel}}{\partial \hat{z}}
                                - w_\parallel^2 \frac{\partial \hat{v}_{T_e}}{\partial \hat{z}} \nonumber \\
                         &\quad - \frac{1}{\hat{m}_e \hat{n}_e \hat{v}_{Te}} (\hat{S}_{e,\mathrm{mom}} - \hat{m}_e \hat{u}_{e\parallel} \hat{S}_{e,n})
                                - \frac{w_\parallel}{2 \hat{p}_e} (\hat{S}_{e,p} - \hat{T}_e \hat{S}_{e,n}) \\
-
 \frac{\hat{\dot{\bar{F}}}_e}{\bar{F}_e} &= w_\parallel \left( \frac{\partial \hat{v}_{Te}}{\partial \hat{z}} - \frac{\hat{v}_{Te}}{\hat{n}_e} \frac{\partial \hat{n}_e}{\partial \hat{z}} \right)
                                      - \frac{1}{3 \hat{p}_e} \frac{\partial \hat{q}_{e\parallel}}{\partial \hat{z}} \nonumber \\
                               &\quad + \frac{1}{2 \hat{p}_e} \hat{S}_{e,p}
                                      - \frac{3}{2 \hat{n}_e} \hat{S}_{e,n} \\
-
 \hat{\bar{\mathcal{C}}}_{ee} &= \frac{\hat{v}_{Te}}{\hat{n}_e} \hat{\bar{C}}_{K,ee} \\
                              &= - \hat{\nu}_{ee} \left( \bar{F}_e - \frac{1}{\sqrt{3 \pi}} \exp\left( - \frac{w_\parallel^2}{3} \right) \right) \\
-
 \hat{\bar{\mathcal{C}}}_{ei} &= \frac{\hat{v}_{Te}}{\hat{n}_e} \hat{\bar{C}}_{K,ei} \\
                              &= - \hat{\nu}_{ei} \left( \bar{F}_e - \frac{1}{\sqrt{3 \pi}} \exp\left( - \frac{\left( w_\parallel - \frac{(\hat{u}_{i\parallel} - \hat{u}_{e\parallel})}{\hat{v}_{Te}} \right)^2}{3} \right) \right) \\
-
 \hat{\bar{\mathcal{C}}}_{en} &= \text{not implemented yet} \\
-
 \hat{\bar{\mathcal{S}}}_{e} &= \frac{\hat{v}_{Te}}{\hat{n}_e} \hat{\bar{S}}_e = \frac{\hat{v}_{Te}}{\hat{n}_e} \int \hat{S}_e d^2 \hat{v}_\perp \\
 \end{align}
 ```

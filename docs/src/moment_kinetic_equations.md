@@ -29,7 +29,6 @@ v_E^r &= \nabla r \cdot \boldsymbol v_E
        = - (\nabla r \times \nabla z) \cdot \boldsymbol{b} \frac{1}{B} \frac{\partial \phi}{\partial z}
        = - \hat{\boldsymbol{\zeta}} \cdot \boldsymbol{b} \frac{1}{B} \frac{\partial \phi}{\partial z}
        = - \frac{b_\zeta}{B} \frac{\partial \phi}{\partial z} \\
-
 v_E^z &= \nabla z \cdot \boldsymbol v_E
        = \nabla z \cdot \frac{\boldsymbol{b} \times \nabla \phi}{B}
        = (\nabla r \times \nabla z) \cdot \boldsymbol{b} \frac{1}{B} \frac{\partial \phi}{\partial r}
@@ -94,7 +93,6 @@ p_{s\parallel}(t,z) &= 2\pi\int_{-\infty}^\infty dv_\parallel \int_0^\infty dv_\
     m_s \left( v_\parallel - u_{s\parallel}(t,z) \right)^2 f_s(t,z,v_\parallel,v_\perp) \nonumber \\
     &= m_s n_s v_{Ts}^2 2\pi \int_{-\infty}^\infty dw_\parallel \int_0^\infty dw_\perp w_\perp
         w_\parallel^2 F_s(t,z,w_\parallel,w_\perp) \\
-
 p_{s\perp}(t,z) &= 2\pi\int_{-\infty}^\infty dv_\parallel \int_0^\infty dv_\perp v_\perp
     m_s \frac{v_\perp^2}{2} f_s(t,z,v_\parallel,v_\perp) \\
     &= \frac{1}{2} m_s n_s v_{Ts}^2 2\pi \int_{-\infty}^\infty dw_\parallel \int_0^\infty dw_\perp w_\perp
@@ -286,7 +284,6 @@ Can integrate the drift kinetic equation to give the moment equations:
   &\quad= \frac{1}{2} \underbrace{\int v^2 C_{ii}[f_i,f_i] d^3 v}_{=0\text{, collisions conserve energy}}
         + \frac{1}{2} \int v^2 \left[ -R_\mathrm{CX}(n_n f_i - n_i f_n) + R_\mathrm{ioniz} n_e f_n \right] d^3 v
         + \underbrace{\frac{1}{2} \int v^2 S_i d^3 v}_{S_{i,E} / m_i} \\
-
   & \frac{1}{2} \frac{\partial}{\partial t} \int v^2 f_i d^3 v
       + \frac{1}{2} v_E^r \frac{\partial}{\partial r} \int v^2 f_i d^3 v
       + \frac{1}{2} v_E^z \frac{\partial}{\partial z} \int v^2 f_i d^3 v
@@ -294,7 +291,6 @@ Can integrate the drift kinetic equation to give the moment equations:
       + \frac{1}{2} b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \int 2 v_\parallel f_i d^3 v \nonumber \\
   &\quad= \frac{1}{2} \int v^2 \left[ -R_\mathrm{CX}(n_n f_i - n_i f_n) + R_\mathrm{ioniz} n_e f_n \right] d^3 v
         + \frac{1}{m_i} S_{i,E} \\
-
   & \frac{1}{2} \frac{\partial}{\partial t} \int \left((v_\parallel - u_{i\parallel})^2 + \cancel{2(v_\parallel - u_{i\parallel}) u_{i\parallel}} + u_{i\parallel}^2 + v_\perp^2 \right) f_i d^3 v \nonumber \\
   &+ \frac{1}{2} v_E^r \frac{\partial}{\partial r} \int \left((v_\parallel - u_{i\parallel})^2 + \cancel{2(v_\parallel - u_{i\parallel}) u_{i\parallel}} + u_{i\parallel}^2 + v_\perp^2 \right) f_i d^3 v \nonumber \\
   &+ \frac{1}{2} v_E^z \frac{\partial}{\partial z} \int \left((v_\parallel - u_{i\parallel})^2 + \cancel{2(v_\parallel - u_{i\parallel}) u_{i\parallel}} + u_{i\parallel}^2 + v_\perp^2 \right) f_i d^3 v \nonumber \\
@@ -304,7 +300,6 @@ Can integrate the drift kinetic equation to give the moment equations:
   &\qquad+ \frac{1}{2} \int \left((v_\parallel - u_{n\parallel})^2 + \cancel{2(v_\parallel - u_{n\parallel}) u_{n\parallel}} + u_{n\parallel}^2 + v_\perp^2 \right) R_\mathrm{CX} n_i f_n d^3 v \nonumber \\
   &\qquad+ \frac{1}{2} \int \left((v_\parallel - u_{n\parallel})^2 + \cancel{2(v_\parallel - u_{n\parallel}) u_{n\parallel}} + u_{n\parallel}^2 + v_\perp^2 \right) R_\mathrm{ioniz} n_e f_n d^3 v \nonumber \\
   &\qquad+ \frac{1}{m_i} S_{i,E} \\
-
   & \frac{1}{2} \frac{\partial}{\partial t} \left( \frac{3 p_i}{m_i} + n_i u_{i\parallel}^2 \right) \nonumber \\
   &+ \frac{1}{2} v_E^r \frac{\partial}{\partial r} \left( \frac{3 p_i}{m_i} + n_i u_{i\parallel}^2 \right) \nonumber \\
   &+ \frac{1}{2} v_E^z \frac{\partial}{\partial z} \left( \frac{3 p_i}{m_i} + n_i u_{i\parallel}^2 \right) \nonumber \\
@@ -313,7 +308,6 @@ Can integrate the drift kinetic equation to give the moment equations:
   &\quad= - \frac{1}{2} R_\mathrm{CX} \left(\frac{3 p_i}{m_i} n_n + n_i n_n u_{i\parallel}^2 - \frac{3 p_n}{m_i} n_i - n_i n_n u_{n\parallel}^2 \right) \nonumber \\
   &\qquad+ \frac{1}{2} R_\mathrm{ioniz} n_e \left(\frac{3 p_n}{m_i} + n_n u_{n\parallel}^2 \right) \nonumber \\
   &\qquad+ \frac{1}{m_i} S_{i,E} \\
-
   & \frac{1}{2} \frac{\partial}{\partial t} \left( \frac{3 p_i}{m_i} + n_i u_{i\parallel}^2 \right)
     - \frac{1}{2} v_E^r \frac{\partial}{\partial r} \left( \frac{3 p_i}{m_i} + n_i u_{i\parallel}^2 \right)
     + \frac{1}{2} v_E^z \frac{\partial}{\partial z} \left( \frac{3 p_i}{m_i} + n_i u_{i\parallel}^2 \right)
@@ -322,7 +316,6 @@ Can integrate the drift kinetic equation to give the moment equations:
   &\quad= - \frac{1}{2} R_\mathrm{CX} \left(\frac{3 p_i}{m_i} n_n + n_i n_n u_{i\parallel}^2 - \frac{3 p_n}{m_i} n_i - n_i n_n u_{n\parallel}^2 \right)
         + \frac{1}{2} R_\mathrm{ioniz} n_e \left(\frac{3 p_n}{m_i} + n_n u_{n\parallel}^2 \right) \nonumber \\
   &\qquad+ \frac{1}{m_i} S_{i,E} \\
-
   & \frac{3}{2} \frac{\partial p_i}{\partial t} + m_i u_{i\parallel} \frac{\partial(n_i u_{i\parallel})}{\partial t} - \frac{1}{2} m_i u_{i\parallel}^2 \frac{\partial n_i}{\partial t}
     + \frac{3}{2} v_E^r \frac{\partial p_i}{\partial r}
     + m_i n_i u_{i\parallel} v_E^r \frac{\partial u_{i\parallel}}{\partial r}
@@ -336,7 +329,6 @@ Can integrate the drift kinetic equation to give the moment equations:
   &\quad= - \frac{1}{2} R_\mathrm{CX} \left(3 p_i n_n + m_i n_i n_n u_{i\parallel}^2 - 3 p_n n_i - m_i n_i n_n u_{n\parallel}^2 \right)
         + \frac{1}{2} R_\mathrm{ioniz} n_e \left(3 p_n + m_i n_n u_{n\parallel}^2 \right) \nonumber \\
   &\qquad+ \frac{1}{m_i} S_{i,E} \\
-
   & \frac{3}{2} \frac{\partial p_i}{\partial t} \nonumber \\
   &\quad- m_i u_{i\parallel} v_E^r \frac{\partial}{\partial r} (n_i u_{i\parallel}) - b^z m_i u_{i\parallel} \frac{\partial}{\partial z}(n_i u_{i\parallel}^2) - m_i u_i{\parallel} v_E^z \frac{\partial}{\partial z} (n_i u_{i\parallel}) - b^z u_{i\parallel} \frac{\partial p_{i\parallel}}{\partial z} - b^z e n_i u_{i\parallel} \frac{\partial \phi}{\partial z} + u_{i\parallel} R_\mathrm{CX} m_i n_i n_n (u_{n\parallel} - u_{i\parallel}) + u_{i\parallel} R_\mathrm{ioniz} m_i n_e n_n u_{n\parallel} + u_{i\parallel} S_{i,\mathrm{mom}} \nonumber \\
   &\quad+ \frac{1}{2} m_i u_{i\parallel}^2 v_E^r \frac{\partial n_i}{\partial r} + \frac{1}{2} m_i u_{i\parallel}^2 v_E^z \frac{\partial n_i}{\partial z} + \frac{1}{2} b^z m_i u_{i\parallel}^2 \frac{\partial}{\partial z}(n_i u_{i\parallel}) - \frac{1}{2} m_i u_{i\parallel}^2 R_\mathrm{ioniz} n_e n_n - \frac{1}{2} m_i u_{i\parallel}^2 S_{i,n} \nonumber \\
@@ -352,7 +344,6 @@ Can integrate the drift kinetic equation to give the moment equations:
   &\quad= - \frac{1}{2} R_\mathrm{CX} \left(3 p_i n_n + m_i n_i n_n u_{i\parallel}^2 - 3 p_n n_i - m_i n_i n_n u_{n\parallel}^2 \right)
         + \frac{1}{2} R_\mathrm{ioniz} n_e \left(3 p_n + m_i n_n u_{n\parallel}^2 \right) \nonumber \\
   &\qquad+ S_{i,E} \\
-
   & \frac{3}{2} \frac{\partial p_i}{\partial t} \nonumber \\
   &\quad- \cancel{m_i n_i u_{i\parallel} v_E^r \frac{\partial u_{i\parallel}}{\partial r}} - \cancel{m_i u_{i\parallel}^2 v_E^r \frac{\partial n_i}{\partial r}} - \cancel{m_i n_i u_i{\parallel} v_E^z \frac{\partial u_{i\parallel}}{\partial z}} - \cancel{m_i u_i{\parallel}^2 v_E^z \frac{\partial n_i}{\partial z}} - \cancel{2 b^z m_i n_i u_{i\parallel}^2 \frac{\partial u_{i\parallel}}{\partial z}} - \cancel{b^z m_i u_{i\parallel}^3 \frac{\partial n_i}{\partial z}} - \cancel{b^z u_{i\parallel} \frac{\partial p_{i\parallel}}{\partial z}} - \cancel{b^z e n_i u_{i\parallel} \frac{\partial \phi}{\partial z}} + u_{i\parallel} R_\mathrm{CX} m_i n_i n_n (u_{n\parallel} - u_{i\parallel}) + u_{i\parallel} R_\mathrm{ioniz} m_i n_e n_n u_{n\parallel} + u_{i\parallel} S_{i,\mathrm{mom}} \nonumber \\
   &\quad+ \cancel{\frac{1}{2} m_i u_{i\parallel}^2 v_E^r \frac{\partial n_i}{\partial r}} + \cancel{\frac{1}{2} b^z m_i u_{i\parallel}^2 v_E^z \frac{\partial n_i}{\partial z}} + \cancel{\frac{1}{2} b^z m_i n_i u_{i\parallel}^2 \frac{\partial u_{i\parallel}}{\partial z}} + \cancel{\frac{1}{2} b^z m_i u_{i\parallel}^3 \frac{\partial n_i}{\partial z}} - \frac{1}{2} m_i u_{i\parallel}^2 R_\mathrm{ioniz} n_e n_n - \frac{1}{2} m_i u_{i\parallel}^2 S_{i,n} \nonumber \\
@@ -368,7 +359,6 @@ Can integrate the drift kinetic equation to give the moment equations:
   &\quad= - \frac{1}{2} R_\mathrm{CX} \left(3 p_i n_n + m_i n_i n_n u_{i\parallel}^2 - 3 p_n n_i - m_i n_i n_n u_{n\parallel}^2 \right)
         + \frac{1}{2} R_\mathrm{ioniz} n_e \left(3 p_n + m_i n_n u_{n\parallel}^2 \right) \nonumber \\
   &\qquad+ S_{i,E} \\
-
   & \frac{3}{2} \frac{\partial p_i}{\partial t}
     + \frac{3}{2} v_E^r \frac{\partial p_i}{\partial r}
     + \frac{3}{2} v_E^z \frac{\partial p_i}{\partial z}
@@ -418,7 +408,6 @@ Can integrate the drift kinetic equation to give the moment equations:
   &\quad= - \frac{1}{2} R_\mathrm{CX} n_i n_n \left(3 T_i - 3 T_n - m_i (u_{i\parallel} - u_{n\parallel})^2 \right)
         + \frac{1}{2} R_\mathrm{ioniz} n_e n_n \left(3 T_n + m_i (u_{i\parallel} - u_{n\parallel})^2 \right) \nonumber \\
   &\qquad+ \frac{3}{2} S_{i,p} \\
-
   & \frac{3}{2} n_i \frac{\partial T_i}{\partial t} + \frac{3}{2} T_i \frac{\partial n_i}{\partial t}
     + \frac{3}{2} n_i v_E^r \frac{\partial T_i}{\partial{r}}
     + \frac{3}{2} T_i v_E^r \frac{\partial n_i}{\partial{r}}
@@ -429,7 +418,6 @@ Can integrate the drift kinetic equation to give the moment equations:
   &\quad= - \frac{1}{2} R_\mathrm{CX} n_i n_n \left(3 T_i - 3 T_n - m_i (u_{i\parallel} - u_{n\parallel})^2 \right)
         + \frac{1}{2} R_\mathrm{ioniz} n_e n_n \left(3 T_n + m_i (u_{i\parallel} - u_{n\parallel})^2 \right) \nonumber \\
   &\qquad+ \frac{3}{2} S_{i,p} \\
-
   & \frac{3}{2} n_i \frac{\partial T_i}{\partial t}
     - \frac{3}{2} T_i v_E^r \frac{\partial n_i}{\partial r} - \frac{3}{2} T_i v_E^z \frac{\partial n_i}{\partial z} - \frac{3}{2} b^z n_i T_i \frac{\partial u_{i\parallel}}{\partial z} - \frac{3}{2} b^z u_{i\parallel} T_i \frac{\partial n_i}{\partial z} + \frac{3}{2} T_i R_\mathrm{ioniz} n_e n_n + \frac{3}{2} T_i S_{i,n}
     + \frac{3}{2} n_i v_E^r \frac{\partial T_i}{\partial{r}}
@@ -522,7 +510,6 @@ F_s(t,r,z,v_\parallel,v_\perp) = \frac{f_s(t,r,z,v_\parallel,v_\perp)}{n_s}
 & \frac{\partial n_i F_i}{\partial t} + v_E^r \frac{\partial n_i F_i}{\partial r} + (v_E^z + b^z v_\parallel) \frac{\partial n_i F_i}{\partial z}
     - b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \frac{\partial n_i F_i}{\partial v_\parallel} \nonumber \\
 &\quad= C_{ii}[n_i F_i, n_i F_i] - R_\mathrm{CX}(n_n n_i F_i - n_i n_n F_n) + R_\mathrm{ioniz} n_e n_n F_n + S_i \\
-
 & n_i \frac{\partial F_i}{\partial t} + F_i \frac{\partial n_i}{\partial t}
     + n_i v_E^r \frac{\partial F_i}{\partial r} + v_E^r F_i \frac{\partial n_i}{\partial r}
     + n_i (v_E^z + b^z v_\parallel) \frac{\partial F_i}{\partial z} + (v_E^z + b^z v_\parallel) F_i \frac{\partial n_i}{\partial z}
@@ -577,26 +564,20 @@ F_s(t,r,z,\hat{w}_\parallel,v_\perp) &= \frac{f_s(t,r,z,\hat{w}_\parallel,v_\per
     + \left. \frac{\partial z}{\partial t} \right|_{r,z,v_\parallel,v_\perp} \left. \frac{\partial}{\partial z} \right|_{t,r,\hat{w}_\parallel,v_\perp}
     + \left. \frac{\partial \hat{w}_\parallel}{\partial t} \right|_{r,z,v_\parallel,v_\perp} \left. \frac{\partial}{\partial \hat{w}_\parallel} \right|_{t,r,z,v_\perp}
     + \left. \frac{\partial v_\perp}{\partial t} \right|_{r,z,v_\parallel,v_\perp} \left. \frac{\partial}{\partial v_\perp} \right|_{t,r,z,\hat{w}_\parallel} \\
-
   &= \left. \frac{\partial}{\partial t} \right|_{r,z,\hat{w}_\parallel,v_\perp}
     - \left. \frac{\partial u_{s\parallel}}{\partial t} \right|_{r,z,v_\parallel,v_\perp} \left. \frac{\partial}{\partial \hat{w}_\parallel} \right|_{t,r,z,v_\perp} \\
-
   &\equiv \left. \frac{\partial}{\partial t} \right|_{r,z,\hat{w}_\parallel,v_\perp}
     - \frac{\partial u_{s\parallel}}{\partial t} \left. \frac{\partial}{\partial \hat{w}_\parallel} \right|_{t,r,z,v_\perp} \\
-
 \left. \frac{\partial}{\partial z} \right|_{t,r,v_\parallel,v_\perp}
   &= \left. \frac{\partial t}{\partial z} \right|_{t,r,v_\parallel,v_\perp} \left. \frac{\partial}{\partial z} \right|_{t,r,\hat{w}_\parallel,v_\perp}
     + \left. \frac{\partial r}{\partial z} \right|_{t,r,v_\parallel,v_\perp} \left. \frac{\partial}{\partial r} \right|_{t,z,\hat{w}_\parallel,v_\perp}
     + \left. \frac{\partial z}{\partial z} \right|_{t,r,v_\parallel,v_\perp} \left. \frac{\partial}{\partial z} \right|_{t,r,\hat{w}_\parallel,v_\perp}
     + \left. \frac{\partial \hat{w}_\parallel}{\partial z} \right|_{t,r,v_\parallel,v_\perp} \left. \frac{\partial}{\partial \hat{w}_\parallel} \right|_{t,r,z,v_\perp}
     + \left. \frac{\partial v_\perp}{\partial z} \right|_{t,r,v_\parallel,v_\perp} \left. \frac{\partial}{\partial v_\perp} \right|_{t,r,z,\hat{w}_\parallel} \\
-
   &= \left. \frac{\partial}{\partial z} \right|_{t,r,\hat{w}_\parallel,v_\perp}
     - \left. \frac{\partial u_{s\parallel}}{\partial z} \right|_{t,r,v_\parallel,v_\perp} \left. \frac{\partial}{\partial \hat{w}_\parallel} \right|_{t,r,z,v_\perp} \\
-
   &\equiv \left. \frac{\partial}{\partial z} \right|_{t,r,\hat{w}_\parallel,v_\perp}
     - \frac{\partial u_{s\parallel}}{\partial z} \left. \frac{\partial}{\partial \hat{w}_\parallel} \right|_{t,r,z,v_\perp} \\
-
 \left. \frac{\partial}{\partial r} \right|_{t,z,v_\parallel,v_\perp}
   &= \left. \frac{\partial}{\partial r} \right|_{t,z,\hat{w}_\parallel,v_\perp}
     - \frac{\partial u_{s\parallel}}{\partial r} \left. \frac{\partial}{\partial \hat{w}_\parallel} \right|_{t,r,z,v_\perp} \\
@@ -622,7 +603,6 @@ the coordinates to ${r,z,\hat{w}_\parallel,v_\perp,t}$
   - b^z \frac{e}{m_i} \frac{\partial\phi}{\partial z} \left. \frac{\partial F_i}{\partial v_\parallel} \right|_{t,r,z,v_\perp}
   + \left( \frac{\partial n_i}{\partial t} + v_E^r \frac{\partial n_i}{\partial r} + (v_E^z + b^z v_\parallel) \frac{\partial n_i}{\partial z} \right) F_i \nonumber \\
 &\quad= \frac{1}{n_i} C_{ii}[n_i F_i, n_i F_i] - R_\mathrm{CX} n_n (F_i - F_n) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} F_n + \frac{1}{n_i} S_i \\
-
 & \left. \frac{\partial F_i}{\partial t} \right|_{r,z,\hat{w}_\parallel,v_\perp}
   - \frac{\partial u_{i\parallel}}{\partial t} \left. \frac{\partial F_i}{\partial \hat{w}_\parallel} \right|_{t,r,z,v_\perp} \nonumber \\
 & + v_E^r \left. \frac{\partial F_i}{\partial r} \right|_{t,z,\hat{w}_\parallel,v_\perp}
@@ -721,9 +701,7 @@ coordinates (repeated here for convenience)
 \begin{align}
 F_s(t,r,z,w_\parallel,w_\perp) &=
   \frac{v_{Ts}^3}{n_s} f_s(t, r, z, u_{s\parallel}(t,z) + v_{Ts}(t,z)w_\parallel, v_{Ts}(t,z)w_\perp) \nonumber \\
-
 w_\parallel(t,r,z,v_\parallel) &= \frac{v_\parallel - u_{s\parallel}(t,z)}{v_{Ts}(t,z)} \nonumber \\
-
 w_\perp(t,r,z,v_\perp) &= \frac{v_\perp}{v_{Ts}(t,z)} \nonumber \\
 \end{align}
 ```
@@ -736,23 +714,19 @@ Substituting the definition of $F_i$ gives
   &= \left. \frac{\partial n_i}{\partial t} \right|_{r,z,v_\parallel,v_\perp} \frac{F_i}{v_{Ti}^3}
      - 3 \left. \frac{\partial v_{Ti}}{\partial t} \right|_{r,z,v_\parallel,v_\perp} \frac{n_i F_i}{v_{Ti}^4}
      + \frac{n_i}{v_{Ti}^3} \left. \frac{\partial F_i}{\partial t} \right|_{r,z,v_\parallel,v_\perp} \\
-
 \dot{r}_i \left. \frac{\partial f_i}{\partial r} \right|_{t,z,v_\parallel,v_\perp}
   &= \dot{r}_i \left. \frac{\partial}{\partial r} \right|_{t,z,v_\parallel,v_\perp} \left(\frac{n_i F_i}{v_{Ti}^3}\right) \nonumber \\
   &= \dot{r}_i \left. \frac{\partial n_i}{\partial r} \right|_{t,z,v_\parallel,v_\perp} \frac{F_i}{v_{Ti}^3}
      - 3 \dot{r}_i \left. \frac{\partial v_{Ti}}{\partial r} \right|_{t,z,v_\parallel,v_\perp} \frac{n_i F_i}{v_{Ti}^4}
      + \dot{r}_i \frac{n_i}{v_{Ti}^3} \left. \frac{\partial F_i}{\partial r} \right|_{t,z,v_\parallel,v_\perp} \\
-
 \dot{z}_i \left. \frac{\partial f_i}{\partial z} \right|_{t,r,v_\parallel,v_\perp}
   &= \dot{z}_i \left. \frac{\partial}{\partial z} \right|_{t,r,v_\parallel,v_\perp} \left(\frac{n_i F_i}{v_{Ti}^3}\right) \nonumber \\
   &= \dot{z}_i \left. \frac{\partial n_i}{\partial z} \right|_{t,r,v_\parallel,v_\perp} \frac{F_i}{v_{Ti}^3}
      - 3 \dot{z}_i \left. \frac{\partial v_{Ti}}{\partial z} \right|_{t,r,v_\parallel,v_\perp} \frac{n_i F_i}{v_{Ti}^4}
      + \dot{z}_i \frac{n_i}{v_{Ti}^3} \left. \frac{\partial F_i}{\partial z} \right|_{t,r,v_\parallel,v_\perp} \\
-
 \dot{v}_{i\parallel} \left. \frac{\partial f_i}{\partial v_\parallel} \right|_{t,r,z,v_\perp}
   &= \dot{v}_{i\parallel} \left. \frac{\partial}{\partial v_\parallel} \right|_{t,r,z,v_\perp} \left(\frac{n_i F_i}{v_{Ti}^3}\right) \nonumber \\
   &= \frac{n_i}{v_{Ti}^3} \dot{v}_{i\parallel} \left. \frac{\partial F_i}{\partial v_\parallel} \right|_{t,r,z,v_\perp} \\
-
 \dot{v}_{i\perp} \left. \frac{\partial f_i}{\partial v_\perp} \right|_{t,r,z,v_\parallel}
   &= \dot{v}_{i\perp} \left. \frac{\partial}{\partial v_\perp} \right|_{t,r,z,v_\parallel} \left(\frac{n_i F_i}{v_{Ti}^3}\right) \nonumber \\
   &= \frac{n_i}{v_{Ti}^3} \dot{v}_{i\perp} \left. \frac{\partial F_i}{\partial v_\perp} \right|_{t,r,z,v_\parallel} \\
@@ -768,7 +742,6 @@ making the kinetic equation
     + \dot{v}_{i\perp} \frac{n_i}{v_{Ti}^3} \left. \frac{\partial F_i}{\partial v_\perp} \right|_{t,r,z,v_\parallel} \nonumber \\
     &\quad + \left( \frac{1}{v_{Ti}^3} \frac{\partial n_i}{\partial t} - \frac{3 n_i}{v_{Ti}^4} \frac{\partial v_{Ti}}{\partial t} + \dot{r}_i \left( \frac{1}{v_{Ti}^3} \frac{\partial n_i}{\partial r} - \frac{3 n_i}{v_{Ti}^4} \frac{\partial v_{Ti}}{\partial r} \right) + \dot{z}_i \left( \frac{1}{v_{Ti}^3} \frac{\partial n_i}{\partial z} - \frac{3 n_i}{v_{Ti}^4} \frac{\partial v_{Ti}}{\partial z} \right) \right) F_i \nonumber \\
     &\quad= C_{ii}[\frac{n_i F_i}{v_{Ti}^3}, \frac{n_i F_i}{v_{Ti}^3}] - R_\mathrm{CX} \left( n_n \frac{n_i F_i}{v_{Ti}^3} - n_i \frac{n_n F_n}{v_{Tn}^3} \right) + R_\mathrm{ioniz} n_e \frac{n_n F_n}{v_{Tn}^3} + S_i \\
-
 &\left. \frac{\partial F_i}{\partial t} \right|_{r,z,v_\parallel,v_\perp}
     + \dot{r}_i \left. \frac{\partial F_i}{\partial r} \right|_{t,z,v_\parallel,v_\perp}
     + \dot{z}_i \left. \frac{\partial F_i}{\partial z} \right|_{t,r,v_\parallel,v_\perp}
@@ -794,7 +767,6 @@ The change of coordinates transforms the derivatives as
   &= \frac{\partial}{\partial t}
     + \left( -\frac{1}{v_{Ti}} \frac{\partial u_{i\parallel}}{\partial t} - \frac{w_\parallel}{v_{Ti}} \frac{\partial v_{Ti}}{\partial t} \right) \frac{\partial}{\partial w_\parallel}
     - \frac{w_\perp}{v_{Ti}} \frac{\partial v_{Ti}}{\partial t} \frac{\partial}{\partial w_\perp} \\
-
 \left. \frac{\partial}{\partial r} \right|_{t,z,v_\parallel,v_\perp}
   &= \left. \frac{\partial t}{\partial r} \right|_{t,z,v_\parallel,v_\perp} \left. \frac{\partial}{\partial t} \right|_{r,z,w_\parallel,w_\perp}
     + \left. \frac{\partial r}{\partial r} \right|_{t,z,v_\parallel,v_\perp} \left. \frac{\partial}{\partial r} \right|_{t,r,w_\parallel,w_\perp}
@@ -807,7 +779,6 @@ The change of coordinates transforms the derivatives as
   &= \frac{\partial}{\partial r}
     + \left( -\frac{1}{v_{Ti}} \frac{\partial u_{i\parallel}}{\partial r} - \frac{w_\parallel}{v_{Ti}} \frac{\partial v_{Ti}}{\partial r} \right) \frac{\partial}{\partial w_\parallel}
     - \frac{w_\perp}{v_{Ti}} \frac{\partial v_{Ti}}{\partial r} \frac{\partial}{\partial w_\perp} \\
-
 \left. \frac{\partial}{\partial z} \right|_{t,r,v_\parallel,v_\perp}
   &= \left. \frac{\partial t}{\partial z} \right|_{t,r,v_\parallel,v_\perp} \left. \frac{\partial}{\partial t} \right|_{r,z,w_\parallel,w_\perp}
     + \left. \frac{\partial r}{\partial z} \right|_{t,r,v_\parallel,v_\perp} \left. \frac{\partial}{\partial r} \right|_{t,z,w_\parallel,w_\perp}
@@ -820,7 +791,6 @@ The change of coordinates transforms the derivatives as
   &= \frac{\partial}{\partial z}
     + \left( -\frac{1}{v_{Ti}} \frac{\partial u_{i\parallel}}{\partial z} - \frac{w_\parallel}{v_{Ti}} \frac{\partial v_{Ti}}{\partial z} \right) \frac{\partial}{\partial w_\parallel}
     - \frac{w_\perp}{v_{Ti}} \frac{\partial v_{Ti}}{\partial z} \frac{\partial}{\partial w_\perp} \\
-
 \left. \frac{\partial}{\partial v_\parallel} \right|_{t,r,z,v_\perp}
   &= \left. \frac{\partial t}{\partial v_\parallel} \right|_{t,r,z,v_\perp} \left. \frac{\partial}{\partial t} \right|_{r,z,w_\parallel,w_\perp}
     + \left. \frac{\partial r}{\partial v_\parallel} \right|_{t,r,z,v_\perp} \left. \frac{\partial}{\partial r} \right|_{t,z,w_\parallel,w_\perp}
@@ -828,7 +798,6 @@ The change of coordinates transforms the derivatives as
     + \left. \frac{\partial w_\parallel}{\partial v_\parallel} \right|_{t,r,z,v_\perp} \left. \frac{\partial}{\partial w_\parallel} \right|_{t,r,z,w_\perp}
     + \left. \frac{\partial w_\perp}{\partial v_\parallel} \right|_{t,r,z,v_\perp} \left. \frac{\partial}{\partial w_\perp} \right|_{t,r,z,w_\parallel} \\
   &= \frac{1}{v_{Ti}} \frac{\partial}{\partial w_\parallel} \\
-
 \left. \frac{\partial}{\partial v_\perp} \right|_{t,r,z,v_\parallel}
   &= \left. \frac{\partial t}{\partial v_\perp} \right|_{t,r,z,v_\parallel} \left. \frac{\partial}{\partial t} \right|_{r,z,w_\parallel,w_\perp}
     + \left. \frac{\partial r}{\partial v_\perp} \right|_{t,r,z,v_\parallel} \left. \frac{\partial}{\partial r} \right|_{t,z,w_\parallel,w_\perp}
@@ -855,7 +824,7 @@ and so the kinetic equation becomes
            + \dot{z}_i \left( -\frac{1}{v_{Ti}} \frac{\partial u_{i\parallel}}{\partial z} - \frac{w_\parallel}{v_{Ti}} \frac{\partial v_{Ti}}{\partial z} \right) \frac{\partial F_i}{\partial w_\parallel}
            - \dot{z}_i \frac{w_\perp}{v_{Ti}} \frac{\partial v_{Ti}}{\partial z} \frac{\partial F_i}{\partial w_\perp} \nonumber \\
     &\quad + \frac{\dot{v}_{i\parallel}}{v_{Ti}} \frac{\partial F_i}{\partial w_\parallel} \nonumber \\
-    &\quad + \frac{\dot{v}_{i\perp}}{v_{Ti} \frac{\partial F_i}{\partial w_\perp} \nonumber \\
+    &\quad + \frac{\dot{v}_{i\perp}}{v_{Ti}} \frac{\partial F_i}{\partial w_\perp} \nonumber \\
     &\quad + \left( \frac{1}{n_i} \frac{\partial n_i}{\partial t} - \frac{3}{v_{Ti}} \frac{\partial v_{Ti}}{\partial t} + \dot{r}_i \left( \frac{1}{n_i} \frac{\partial n_i}{\partial r} - \frac{3}{v_{Ti}} \frac{\partial v_{Ti}}{\partial r} \right) + \dot{z}_i \left( \frac{1}{n_i} \frac{\partial n_i}{\partial z} - \frac{3}{v_{Ti}} \frac{\partial v_{Ti}}{\partial z} \right) \right) F_i \nonumber \\
     &\quad= \frac{v_{Ti}^3}{n_i} C_{ii}[\frac{n_i F_i}{v_{Ti}^3}, \frac{n_i F_i}{v_{Ti}^3}] - R_\mathrm{CX} n_n \left( F_i - \frac{v_{Ti}^3}{v_{Tn}^3} F_n \right) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} \frac{v_{Ti}^3}{v_{Tn}^3} F_n + \frac{v_{Ti}^3}{n_i} S_i \\
 \end{align}
@@ -871,7 +840,6 @@ and so the kinetic equation becomes
     &\quad + \left( \frac{\dot{v}_{i\perp}}{v_{Ti}} - \frac{w_\perp}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r}_i \frac{\partial v_{Ti}}{\partial r} + \dot{z}_i \frac{\partial v_{Ti}}{\partial z} \right) \right) \frac{\partial F_i}{\partial w_\perp} \nonumber \\
     &\quad + \left( \frac{1}{n_i} \left( \frac{\partial n_i}{\partial t} + \dot{r}_i \frac{\partial n_i}{\partial r} + \dot{z}_i \frac{\partial n_i}{\partial z} \right) - \frac{3}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r}_i \frac{\partial v_{Ti}}{\partial r} + \dot{z}_i \frac{\partial v_{Ti}}{\partial z} \right) \right) F_i \nonumber \\
     &\quad= \frac{v_{Ti}^3}{n_i} C_{ii}[\frac{n_i F_i}{v_{Ti}^3}, \frac{n_i F_i}{v_{Ti}^3}] - R_\mathrm{CX} n_n \left( F_i - \frac{v_{Ti}^3}{v_{Tn}^3} F_n \right) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} \frac{v_{Ti}^3}{v_{Tn}^3} F_n + \frac{v_{Ti}^3}{n_i} S_i \\
-
 &\frac{\partial F_i}{\partial t} + \dot{r} \frac{\partial F_i}{\partial r} + \dot{z} \frac{\partial F_i}{\partial z} + \dot{w}_\parallel \frac{\partial F_i}{\partial w_\parallel} + \dot{w}_\perp \frac{\partial F_i}{\partial w_\perp}
     = \dot{F}_i + \mathcal{C}_i + \frac{v_{Ti}^3}{n_i} S_i \\
 \end{align}
@@ -880,16 +848,11 @@ where
 ```math
 \begin{align}
 \dot{r} &= v_E^r \\
-
 \dot{z} &= v_E^z + b^z v_\parallel = v_E^z + b^z v_{Ti} w_\parallel + b^z u_{i\parallel} \\
-
 \dot{w}_\parallel &= \frac{\dot{v}_{i\parallel}}{v_{Ti}} - \frac{1}{v_{Ti}} \left( \frac{\partial u_{i\parallel}}{\partial t} + \dot{r} \frac{\partial u_{i\parallel}}{\partial r} + \dot{z} \frac{\partial u_{i\parallel}}{\partial z} \right)
     - \frac{w_\parallel}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r} \frac{\partial v_{Ti}}{\partial r} + \dot{z} \frac{\partial v_{Ti}}{\partial z} \right) \\
-
 \dot{w}_\perp &= \frac{\dot{v}_{i\perp}}{v_{Ti}} - \frac{w_\perp}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r} \frac{\partial v_{Ti}}{\partial r} + \dot{z} \frac{\partial v_{Ti}}{\partial z} \right) \\
-
 \frac{\dot{F}_i}{F_i} &= \frac{3}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r} \frac{\partial v_{Ti}}{\partial r} + \dot{z} \frac{\partial v_{Ti}}{\partial z} \right) - \frac{1}{n_i} \left( \frac{\partial n_i}{\partial t} + \dot{r} \frac{\partial n_i}{\partial r} + \dot{z} \frac{\partial n_i}{\partial z} \right) \\
-
 \mathcal{C}_i &= \frac{v_{Ti}^3}{n_i} C_{ii}[\frac{n_i F_i}{v_{Ti}^3}, \frac{n_i F_i}{v_{Ti}^3}] - R_\mathrm{CX} n_n \left( F_i - \frac{v_{Ti}^3}{v_{Tn}^3} F_n \right) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} \frac{v_{Ti}^3}{v_{Tn}^3} F_n \\
 \end{align}
 ```
@@ -907,20 +870,17 @@ time-derivative-of-moment terms
 &\qquad - \cancel{\frac{1}{v_{Ti}} v_E^r \frac{\partial u_{i\parallel}}{\partial r}} \nonumber \\
 &\qquad - \frac{1}{v_{Ti}} \left( \cancel{v_E^z} + b^z v_{Ti} w_\parallel + \cancel{b^z u_{i\parallel}} \right) \frac{\partial u_{i\parallel}}{\partial z} \nonumber \\
 &\quad= - b^z w_\parallel \frac{\partial u_{i\parallel}}{\partial z} + b^z \frac{1}{v_{Ti}} \frac{\partial p_{i\parallel}}{\partial z} - \frac{1}{v_{Ti}} R_\mathrm{CX} n_n \left(u_{n\parallel} - u_{i\parallel}\right) - \frac{1}{v_{Ti}} R_\mathrm{ioniz} \frac{n_e n_n}{n_i} \left(u_{n\parallel} - u_{i\parallel}\right) - \frac{S_{i,\mathrm{mom}}}{m_i n_iv_{Ti}} + \frac{u_{i\parallel} S_{i,n}}{n_i v_{Ti}} \\
-
 &\frac{1}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r}\frac{\partial v_{Ti}}{\partial r} + \dot{z}\frac{\partial v_{Ti}}{\partial z} \right) \nonumber \\
 &\quad= \frac{1}{v_{Ti}} \left( - \cancel{v_E^r \frac{\partial v_{Ti}}{\partial r}} - \cancel{v_E^z \frac{\partial v_{Ti}}{\partial z}} - \cancel{b^z u_{i\parallel} \frac{\partial v_{Ti}}{\partial z}} - \frac{2 b^z}{3 m_i n_i v_{Ti}} \frac{\partial q_{i\parallel}}{\partial z} - \frac{2 b^z}{3 m_i n_i v_{Ti}} p_{i\parallel} \frac{\partial u_{i\parallel}}{\partial z} - \frac{1}{3 m_i v_{Ti}} R_\mathrm{CX} n_n \left(3 T_i - 3 T_n - m_i (u_{i\parallel} - u_{n\parallel})^2\right) + \frac{1}{3 m_i n_i v_{Ti}} R_\mathrm{ioniz} n_e n_n \left(3 T_n - 3 T_i + m_i (u_{i\parallel} - u_{n\parallel})^2\right) + \frac{S_{i,p}}{m_i n_i v_{Ti}} - \frac{T_i S_{i,n}}{m_i n_i v_{Ti}} \right) \nonumber \\
 &\qquad + \cancel{\frac{1}{v_{Ti}} v_E^r \frac{\partial v_{Ti}}{\partial r}} \nonumber \\
 &\qquad + \frac{1}{v_{Ti}} \left( \cancel{v_E^z} + b^z v_{Ti} w_\parallel + \cancel{b^z u_{i\parallel}} \right) \frac{\partial v_{Ti}}{\partial z} \nonumber \\
 &\quad= b^z w_\parallel \frac{\partial v_{Ti}}{\partial z} - \frac{b^z}{3 p_i} \frac{\partial q_{i\parallel}}{\partial z} - \frac{b^z}{3 p_i} p_{i\parallel} \frac{\partial u_{i\parallel}}{\partial z} - \frac{1}{6 T_i} R_\mathrm{CX} n_n \left(3 T_i - 3 T_n - m_i (u_{i\parallel} - u_{n\parallel})^2\right) + \frac{1}{6 p_i} R_\mathrm{ioniz} n_e n_n \left(3 T_n - 3 T_i + m_i (u_{i\parallel} - u_{n\parallel})^2\right) + \frac{S_{i,p}}{2 p_i} - \frac{S_{i,n}}{2 n_i} \nonumber \\
-
 &\frac{1}{n_i} \left( \frac{\partial n_i}{\partial t} + \dot{r}\frac{\partial n_i}{\partial r} + \dot{z} \frac{\partial n_i}{\partial z} \right) \nonumber \\
 &\quad= \frac{1}{n_i} \left( - \cancel{v_E^r \frac{\partial n_i}{\partial r}} - \cancel{v_E^z \frac{\partial n_i}{\partial z}} - b^z n_i \frac{\partial u_{i\parallel}}{\partial z} - \cancel{b^z u_{i\parallel} \frac{\partial n_i}{\partial z}} + R_\mathrm{ioniz} n_e n_n + S_{i,n}
                                + \cancel{v_E^r \frac{\partial n_i}{\partial r}}
                                + \left( \cancel{v_E^z} + b^z v_{Ti} w_\parallel + \cancel{b^z u_{i\parallel}} \right) \frac{\partial n_i}{\partial z}
                         \right) \nonumber \\
 &\quad= b^z \frac{v_{Ti} w_\parallel}{n_i} \frac{\partial n}{\partial z} - b^z \frac{\partial u_{i\parallel}}{\partial z} + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} + \frac{S_{i,n}}{n_i} \\
-
 \dot{w}_\parallel &= - b^z w_\parallel \frac{\partial u_{i\parallel}}{\partial z} + b^z \frac{1}{v_{Ti}} \frac{\partial p_{i\parallel}}{\partial z} - \frac{1}{v_{Ti}} R_\mathrm{CX} n_n \left(u_{n\parallel} - u_{i\parallel}\right) - \frac{1}{v_{Ti}} R_\mathrm{ioniz} \frac{n_e n_n}{n_i} \left(u_{n\parallel} - u_{i\parallel}\right) - \frac{S_{i,\mathrm{mom}}}{m_i n_iv_{Ti}} + \frac{u_{i\parallel} S_{i,n}}{n_i v_{Ti}} \nonumber \\
 &\quad - b^z w_\parallel^2 \frac{\partial v_{Ti}}{\partial z} + \frac{b^z w_\parallel}{3 p_i} \frac{\partial q_{i\parallel}}{\partial z} + \frac{b^z w_\parallel}{3 p_i} p_{i\parallel} \frac{\partial u_{i\parallel}}{\partial z} + \frac{w_\parallel}{6 T_i} R_\mathrm{CX} n_n \left(3 T_i - 3 T_n - m_i (u_{i\parallel} - u_{n\parallel})^2\right) - \frac{w_\parallel}{6 p_i} R_\mathrm{ioniz} n_e n_n \left(3 T_n - 3 T_i + m_i (u_{i\parallel} - u_{n\parallel})^2\right) - \frac{w_\parallel S_{i,p}}{2 p_i} + \frac{w_\parallel S_{i,n}}{2 n_i} \\
 \end{align}
@@ -935,11 +895,9 @@ time-derivative-of-moment terms
 &\qquad\qquad + \frac{1}{6 T_i} R_\mathrm{CX} n_n \left(3 T_i - 3 T_n - m_i (u_{i\parallel} - u_{n\parallel})^2\right) \nonumber \\
 &\qquad\qquad \left. - \frac{1}{6 p_i} R_\mathrm{ioniz} n_e n_n \left(3 T_n - 3 T_i + m_i (u_{i\parallel} - u_{n\parallel})^2\right) - \frac{S_{i,p}}{2 p_i} + \frac{S_{i,n}}{2 n_i} \right) \nonumber \\
 &\quad - b^z w_\parallel^2 \frac{\partial v_{Ti}}{\partial z} \\
-
 \dot{w}_\perp &= w_\perp \left( - b^z w_\parallel \frac{\partial v_{Ti}}{\partial z} + \frac{b^z}{3 p_i} \frac{\partial q_{i\parallel}}{\partial z} + \frac{b^z}{3 p_i} p_{i\parallel} \frac{\partial u_{i\parallel}}{\partial z} \right . \nonumber \\
 &\qquad\qquad + \frac{1}{6 T_i} R_\mathrm{CX} n_n \left(3 T_i + 3 T_n - m_i (u_{i\parallel} - u_{n\parallel})^2\right) \nonumber \\
 &\qquad\qquad \left . - \frac{1}{6 p_i} R_\mathrm{ioniz} n_e n_n \left(3 T_n - 3 T_i + m_i (u_{i\parallel} - u_{n\parallel})^2\right) - \frac{S_{i,p}}{2 p_i} + \frac{S_{i,n}}{2 n_i} \right) \nonumber \\
-
 \frac{\dot{F}_i}{F_i} &= 3 b^z w_\parallel \frac{\partial v_{Ti}}{\partial z} - \frac{b^z}{p_i} \frac{\partial q_{i\parallel}}{\partial z} - \frac{b^z}{p_i} p_{i\parallel} \frac{\partial u_{i\parallel}}{\partial z} \nonumber \\
 &\quad - \frac{1}{2 T_i} R_\mathrm{CX} n_n \left(3 T_i - 3 T_n - m_i (u_{i\parallel} - u_{n\parallel})^2\right) \nonumber \\
 &\quad + \frac{1}{2 p_i} R_\mathrm{ioniz} n_e n_n \left(3 T_n - 3 T_i + m_i (u_{i\parallel} - u_{n\parallel})^2\right) + \frac{3 S_{i,p}}{2 p_i} - \frac{3 S_{i,n}}{2 n_i} \nonumber \\
@@ -972,20 +930,17 @@ The moment equations are therefore very similar to those of the ions
 \begin{align}
 & \frac{\partial n_n}{\partial t} + \frac{\partial}{\partial z}\left( n_n u_{n\parallel} \right)
     = - R_\mathrm{ioniz} n_e n_n + S_{n,n} \\
-
 & m_n \frac{\partial}{\partial t}(n_n u_{n\parallel})
   + m_n \frac{\partial}{\partial z}(n_n u_{n\parallel}^2)
   + \frac{\partial p_{n\parallel}}{\partial z} \nonumber \\
 &\quad= -R_\mathrm{CX} m_n n_i n_n (u_{n\parallel} - u_{i\parallel})
     - R_\mathrm{ioniz} m_n n_e n_n u_{n\parallel}
     + S_{n,\mathrm{mom}} \\
-
 & \frac{3}{2} \frac{\partial}{\partial t} \left( \frac{3 p_n}{m_n} + n_n u_{n\parallel}^2 \right)
   + \frac{3}{2} \frac{\partial}{\partial z} \left[ \frac{2 q_{n\parallel}}{m_n} + 2\frac{p_{n\parallel}}{m_n} u_{n\parallel} + \frac{3 p_n}{m_n} u_{n\parallel} + n_n u_{n\parallel}^3 \right] \nonumber \\
 &\quad= \frac{3}{2} R_\mathrm{CX} \frac{n_i n_n}{m_i} \left(3 T_i + m_i u_{i\parallel}^2 - 3 T_n - m_i u_{n\parallel}^2 \right)
       - \frac{3}{2} R_\mathrm{ioniz} \frac{n_e n_n}{m_i} \left(3 T_n + m_i u_{n\parallel}^2 \right) \nonumber \\
 &\qquad+ \frac{3}{m_i} S_{n,E} \\
-
 & \frac{3}{2} \frac{\partial p_n}{\partial t}
   + \frac{\partial q_{n\parallel}}{\partial z} + p_{n\parallel} \frac{\partial u_{n\parallel}}{\partial z}
   + \frac{3}{2} u_{n\parallel} \frac{\partial p_n}{\partial z} + \frac{3}{2} p_n \frac{\partial u_{n\parallel}}{\partial z} \nonumber \\
@@ -1003,7 +958,6 @@ $\partial v_{Tn} / \partial t$ may also be useful
 &= - \frac{\partial p_{n\parallel}}{\partial z}
    - R_\mathrm{CX} m_n n_i n_n (u_{n\parallel} - u_{i\parallel})
    + S_{n,\mathrm{mom}} - m_n u_{n\parallel} S_{n,n} \\
-
 & \frac{3}{2} m_n n_n v_{Tn} \left( \frac{\partial v_{Tn}}{\partial t} + u_{n\parallel} \frac{\partial v_{Tn}}{\partial z} \right) \nonumber \\
 &\quad= - \frac{\partial q_{n\parallel}}{\partial z} - p_{n\parallel} \frac{\partial u_{n\parallel}}{\partial z}
      \nonumber \\
@@ -1044,17 +998,12 @@ subsections, are also very similar to the ion ones.
 \begin{align}
 &\frac{\partial F_n}{\partial t} + \dot{z} \frac{\partial F_n}{\partial z} + \dot{w}_\parallel \frac{\partial F_n}{\partial w_\parallel} + \dot{w}_\perp \frac{\partial F_n}{\partial w_\perp}
     = \dot{F}_n + \mathcal{C}_n + \frac{v_{Tn}^3}{n_n} S_n \\
-
 &\dot{z} = v_{Tn} w_\parallel + u_{n\parallel} \\
-
 &\dot{w}_\parallel = - \left( \frac{1}{v_{Tn}} \frac{\partial u_{n\parallel}}{\partial t} + \left( w_\parallel + \frac{u_{n_\parallel}}{v_{Tn}} \right) \frac{\partial u_{n\parallel}}{\partial z} \right. \nonumber \\
     &\qquad\quad  \left. + \frac{w_\parallel}{v_{Tn}} \frac{\partial v_{Tn}}{\partial t} + w_\parallel \left( w_\parallel + \frac{u_{n\parallel}}{v_{Tn}} \right) \frac{\partial v_{Tn}}{\partial z} \right) \\
-
 &\dot{w}_\perp = -\left( \frac{w_\perp}{v_{Tn}} \frac{\partial v_{Tn}}{\partial t} + \left( w_\parallel + \frac{u_{n\parallel}}{v_{Tn}} \right) w_\perp \frac{\partial v_{Tn}}{\partial z} \right) \\
-
 &\frac{\dot{F}_n}{F_n} = \frac{3}{v_{Tn}} \frac{\partial v_{Tn}}{\partial t} + \frac{3 (v_{Tn} w_\parallel + u_{n\parallel})}{v_{Tn}} \frac{\partial v_{Tn}}{\partial z}
                    - \frac{1}{n_n} \frac{\partial n_n}{\partial t} - \frac{(v_{Tn} w_\parallel + u_{n\parallel})}{n_n} \frac{\partial n_n}{\partial z} \\
-
 \mathcal{C}_n &= R_\mathrm{CX} n_i \left( \frac{v_{Tn}^3}{v_{Ti}^3} F_i - F_n \right) - R_\mathrm{ioniz} n_e F_n \\
 \end{align}
 ```
@@ -1269,20 +1218,16 @@ $\dot v_\perp = 0$, giving
 ```math
 \begin{align}
 \dot{r} &= v_E^r \\
-
 \dot{z} &= v_E^z + b^z v_{Ti} w_\parallel + b^z u_{i\parallel} \\
-
 \dot{w}_\parallel &=
   \frac{\dot{v}_\parallel}{v_{Ti}}
   - \frac{1}{v_{Ti}} \left( \frac{\partial u_{i\parallel}}{\partial t} + \dot{r} \frac{\partial u_{i\parallel}}{\partial r} + \dot{z} \frac{\partial u_{i\parallel}}{\partial z} \right)
   - \frac{w_\parallel}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r} \frac{\partial v_{Ti}}{\partial r} + \dot{z} \frac{\partial v_{Ti}}{\partial z} \right) \\
-
 \frac{\dot{\bar{F}}_i}{\bar{F}_i} &= \frac{3}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r} \frac{\partial v_{Ti}}{\partial r} + \dot{z} \frac{\partial v_{Ti}}{\partial z} \right)
                    - \frac{1}{n_i} \left( \frac{\partial n_i}{\partial t} + \dot{r} \frac{\partial n_i}{\partial r} + \dot{z} \frac{\partial n_i}{\partial z} \right)
                    - \underbrace{\frac{2}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r} \frac{\partial v_{Ti}}{\partial r} + \dot{z} \frac{\partial v_{Ti}}{\partial z} \right)}_\text{term coming from $\dot{w}_\perp \partial F_i / \partial w_\perp$} \nonumber \\
 &= \frac{1}{v_{Ti}} \left( \frac{\partial v_{Ti}}{\partial t} + \dot{r} \frac{\partial v_{Ti}}{\partial r} + \dot{z} \frac{\partial v_{Ti}}{\partial z} \right)
                    - \frac{1}{n_i} \left( \frac{\partial n_i}{\partial t} + \dot{r} \frac{\partial n_i}{\partial r} + \dot{z} \frac{\partial n_i}{\partial z} \right) \\
-
 \bar{\mathcal{C}}_i &= \frac{v_{Ti}}{n_i} \int C_{ii}[f_i, f_i] d^2 v_\perp - R_\mathrm{CX} n_n \left( \bar{F}_i - \frac{v_{Ti}}{v_{Tn}} \bar{F}_n \right) + R_\mathrm{ioniz} \frac{n_e n_n}{n_i} \frac{v_{Ti}}{v_{Tn}} \bar{F}_n \\
 \end{align}
 ```
@@ -1330,7 +1275,6 @@ Similarly setting $T_{i\perp} = 0$ in the moment equations for neutrals
 &\quad= -R_\mathrm{CX} m_n n_i n_n (u_{n\parallel} - u_{i\parallel})
     - R_\mathrm{ioniz} m_n n_e n_n u_{n\parallel}
     + S_{n,\mathrm{mom}} \\
-
 & \frac{3}{2} \frac{\partial p_n}{\partial t}
   + \frac{\partial q_{n\parallel}}{\partial z} + p_{n\parallel} \frac{\partial u_{n\parallel}}{\partial z}
   + \frac{3}{2} u_{n\parallel} \frac{\partial p_n}{\partial z} + \frac{3}{2} p_n \frac{\partial u_{n\parallel}}{\partial z} \nonumber \\
@@ -1351,13 +1295,10 @@ where
 ```math
 \begin{align}
 \dot{z} &= v_{Tn} w_\parallel + u_{n\parallel} \\
-
 \dot{w}_\parallel &= - \left( \frac{1}{v_{Tn}} \frac{\partial u_{n\parallel}}{\partial t} + \left( w_\parallel + \frac{u_{n_\parallel}}{v_{Tn}} \right) \frac{\partial u_{n\parallel}}{\partial z} \right. \nonumber \\
     &\qquad\quad  \left. + \frac{w_\parallel}{v_{Tn}} \frac{\partial v_{Tn}}{\partial t} + w_\parallel \left( w_\parallel + \frac{u_{n\parallel}}{v_{Tn}} \right) \frac{\partial v_{Tn}}{\partial z} \right) \\
-
 \frac{\dot{\bar{F}}_n}{\bar{F}_n} &= \frac{1}{v_{Tn}} \frac{\partial v_{Tn}}{\partial t} + \frac{(v_{Tn} w_\parallel + u_{n\parallel})}{v_{Tn}} \frac{\partial v_{Tn}}{\partial z}
                    - \frac{1}{n_n} \frac{\partial n_n}{\partial t} - \frac{(v_{Tn} w_\parallel + u_{n\parallel})}{n_n} \frac{\partial n_n}{\partial z} \\
-
 \bar{\mathcal{C}}_n &= R_\mathrm{CX} n_i \left( \frac{v_{Tn}}{v_{Ti}} \bar{F}_i - \bar{F}_n \right) - R_\mathrm{ioniz} n_e \bar{F}_n \\
 \end{align}
 ```
@@ -1529,14 +1470,12 @@ dimensionful quantities. The exceptions are:
  = - \frac{\cancel{L_\mathrm{ref}}}{c_\mathrm{ref}^2} b^z \frac{\cancel{e}}{m_i} \frac{T_\mathrm{ref}}{\cancel{e} \cancel{L_\mathrm{ref}}} \frac{\partial \hat{\phi}}{\partial \hat{z}}
  = - \frac{1}{c_\mathrm{ref}^2} b^z \underbrace{\frac{T_\mathrm{ref}}{m_i}}_{c_\mathrm{ref}^2} \frac{\partial \hat{\phi}}{\partial \hat{z}}
  = - b^z \frac{\partial \hat{\phi}}{\partial \hat{z}} \\
-
 \hat{v}_E^r
 &=\frac{v_E^r}{c_\mathrm{ref}}
  = - \frac{1}{c_\mathrm{ref}} \frac{b_\zeta}{B} \frac{\partial \phi}{\partial z}
  = - \frac{1}{c_\mathrm{ref}} \frac{T_\mathrm{ref}}{e B_\mathrm{ref} L_\mathrm{ref}} \frac{b_\zeta}{\hat{B}} \frac{\partial \hat{\phi}}{\partial \hat{z}}
  = - \frac{m_i c_\mathrm{ref}}{e B_\mathrm{ref} L_\mathrm{ref}} \frac{b_\zeta}{\hat{B}} \frac{\partial \hat{\phi}}{\partial \hat{z}}
  = - \rho_* \frac{b_\zeta}{\hat{B}} \frac{\partial \hat{\phi}}{\partial \hat{z}} \\
-
 \hat{v}_E^z
 &=\frac{v_E^z}{c_\mathrm{ref}}
  = \frac{1}{c_\mathrm{ref}} \frac{b_\zeta}{B} \frac{\partial \phi}{\partial r}
@@ -1549,7 +1488,6 @@ defining
 ```math
 \begin{align}
 \Omega_\mathrm{ref} &= \frac{e B_\mathrm{ref}}{m_i} \\
-
 \rho_* &= \frac{c_\mathrm{ref}}{\Omega_\mathrm{ref} L_\mathrm{ref}}
         = \frac{m_i c_\mathrm{ref}}{e B_\mathrm{ref} L_\mathrm{ref}} \\
 \end{align}
@@ -1563,18 +1501,13 @@ defining
     \hat{m}_s \left( \hat{v}_\parallel - \hat{u}_{s\parallel} \right)^2 \hat{f}_s \nonumber \\
     &= \hat{m}_s \hat{n}_s \hat{v}_{Ts}^2 2\pi \int_{-\infty}^\infty dw_\parallel \int_0^\infty dw_\perp w_\perp
         w_\parallel^2 F_s \\
-
 \hat{p}_{s\perp} &= 2\pi\int_{-\infty}^\infty d\hat{v}_\parallel \int_0^\infty d\hat{v}_\perp \hat{v}_\perp
     \hat{m}_s \frac{\hat{v}_\perp^2}{2} \hat{f}_s \\
     &= \frac{1}{2} \hat{m}_s \hat{n}_s \hat{v}_{Ts}^2 2\pi \int_{-\infty}^\infty dw_\parallel \int_0^\infty dw_\perp w_\perp
         w_\perp^2 F_s \\
-
 \hat{p}_s &= \hat{n}_s \hat{T}_s = \frac{\hat{m}_s}{2} \hat{n}_s \hat{v}_{Ts}^2 = \frac{1}{3}(\hat{p}_{s\parallel} + 2\hat{p}_{s\perp}) \\
-
 \hat{T}_s &= \frac{1}{3}(\hat{T}_{s\parallel} + 2\hat{T}_{s\perp}) \\
-
 \hat{v}_{Ts} &= \sqrt{\frac{2\hat{T}_s}{\hat{m}_s}}= \sqrt{\frac{2(\hat{T}_{s\parallel} + 2\hat{T}_{s\perp})}{3\hat{m}_s}} \\
-
 \hat{q}_{s\parallel} &= \int \frac{\hat{m}_s}{2} \left( (\hat{v}_\parallel - \hat{u}_{s\parallel})^2 + \hat{v}_\perp^2 \right) (\hat{v}_\parallel - \hat{u}_{s\parallel}) \hat{f}_s d^3 \hat{v} \\
     &= \hat{n}_s \hat{v}_{Ts}^3 \int \frac{\hat{m}_s}{2} \left( w_\parallel^2 + w_\perp^2 \right) w_\parallel F_s d^3 w \\
 \end{align}
@@ -1593,7 +1526,6 @@ conventions here.
 + \hat{v}_E^z \frac{\partial \hat{n}_i}{\partial \hat{z}}
 + b^z \frac{\partial}{\partial \hat{z}}\left( \hat{n}_i \hat{u}_{i\parallel} \right)
     = \hat{R}_\mathrm{ioniz} \hat{n}_e \hat{n}_n + \hat{S}_{i,n} \\
-
 & \hat{m}_i \frac{\partial}{\partial \hat{t}}(\hat{n}_i \hat{u}_{i\parallel})
   + \hat{m}_i \hat{v}_E^r \frac{\partial}{\partial \hat{r}} (\hat{n}_i \hat{u}_{i\parallel})
   + \hat{m}_i \hat{v}_E^z \frac{\partial}{\partial \hat{z}} (\hat{n}_i \hat{u}_{i\parallel})
@@ -1603,7 +1535,6 @@ conventions here.
 &\quad= \hat{m}_i \hat{R}_\mathrm{CX} \hat{n}_i \hat{n}_n (\hat{u}_{n\parallel} - \hat{u}_{i\parallel})
         + \hat{m}_i \hat{R}_\mathrm{ioniz} \hat{n}_e \hat{n}_n \hat{u}_{n\parallel}
         + \hat{S}_{i,\mathrm{mom}} \\
-
 & \frac{3}{2} \frac{\partial \hat{p}_i}{\partial \hat{t}}
   + \frac{3}{2} \hat{v}_E^r \frac{\partial \hat{p}_i}{\partial \hat{r}}
   + \frac{3}{2} \hat{v}_E^z \frac{\partial \hat{p}_i}{\partial \hat{z}}
@@ -1669,22 +1600,15 @@ $F_s$, $w_\parallel$, $w_\perp$.
 \begin{align}
 &\frac{\partial F_i}{\partial \hat{t}} + \hat{\dot{r}} \frac{\partial F_i}{\partial \hat{r}} + \hat{\dot{z}} \frac{\partial F_i}{\partial \hat{z}} + \hat{\dot{w}}_\parallel \frac{\partial F_i}{\partial w_\parallel} + \hat{\dot{w}}_\perp \frac{\partial F_i}{\partial w_\perp}
     = \hat{\dot{F}}_i + \hat{\mathcal{C}}_i + \frac{\hat{v}_{Ti}^3}{\hat{n}_i} \hat{S}_i \\
-
 &\hat{\dot{r}} = \hat{v}_E^r \\
-
 &\hat{\dot{z}} = \hat{v}_E^z + b^z \hat{v}_{Ti} w_\parallel + b^z \hat{u}_{i\parallel} \\
-
 &\hat{\dot{w}}_\parallel =
   \frac{\hat{\dot{v}}_{i\parallel}}{\hat{v}_{Ti}}
   - \frac{1}{\hat{v}_{Ti}} \left( \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{t}} + \hat{\dot{r}} \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{r}} + \hat{\dot{z}} \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{z}} \right)
   - \frac{w_\parallel}{\hat{v}_{Ti}} \left( \frac{\partial \hat{v}_{Ti}}{\partial \hat{t}} + \hat{\dot{r}} \frac{\partial \hat{v}_{Ti}}{\partial \hat{r}} + \hat{\dot{z}} \frac{\partial \hat{v}_{Ti}}{\partial \hat{z}} \right) \\
-
 &\hat{\dot{v}}_{i\parallel} = - b^z \frac{1}{\hat{m}_i} \frac{\partial \hat{\phi}}{\partial \hat{z}} \\
-
 &\hat{\dot{w}}_\perp = \hat{\dot{v}}_{i\perp} - \frac{w_\perp}{\hat{v}_{Ti}} \left( \frac{\partial \hat{v}_{Ti}}{\partial \hat{t}} + \hat{\dot{r}} \frac{\partial \hat{v}_{Ti}}{\partial \hat{r}} + \hat{\dot{z}} \frac{\partial \hat{v}_{Ti}}{\partial \hat{z}} \right) \\
-
 &\hat{\dot{v}}_{i\perp} = 0 \\
-
 &\frac{\hat{\dot{F}}_i}{F_i} =
   \frac{3}{\hat{v}_{Ti}} \left( \frac{\partial \hat{v}_{Ti}}{\partial \hat{t}}
                                 + \hat{\dot{r}} \frac{\partial \hat{v}_{Ti}}{\partial \hat{r}}
@@ -1692,7 +1616,6 @@ $F_s$, $w_\parallel$, $w_\perp$.
   - \frac{1}{\hat{n}_i} \left( \frac{\partial \hat{n}_i}{\partial \hat{t}}
                                + \hat{\dot{r}} \frac{\partial \hat{n}_i}{\partial \hat{r}}
                                + \hat{\dot{z}} \frac{\partial \hat{n}_i}{\partial \hat{z}} \right) \\
-
 &\hat{\mathcal{C}}_i = \frac{\hat{v}_{Ti}^3}{\hat{n}_i} \hat{C}_{ii}[\frac{\hat{n}_i F_i}{\hat{v}_{Ti}^3}, \frac{\hat{n}_i F_i}{\hat{v}_{Ti}^3}] - \hat{R}_\mathrm{CX} \hat{n}_n \left( F_i - \frac{\hat{v}_{Ti}^3}{\hat{v}_{Tn}^3} F_n \right) + \hat{R}_\mathrm{ioniz} \frac{\hat{n}_e \hat{n}_n}{\hat{n}_i} \frac{\hat{v}_{Ti}^3}{\hat{v}_{Tn}^3} \hat{F}_n \\
 \end{align}
 ```
@@ -1725,14 +1648,12 @@ the requested dimensionless `nuii`.
 \begin{align}
 & \frac{\partial \hat{n}_n}{\partial \hat{t}} + \frac{\partial}{\partial \hat{z}}\left( \hat{n}_n \hat{u}_{n\parallel} \right)
     = - \hat{R}_\mathrm{ioniz} \hat{n}_e \hat{n}_n + \hat{S}_{n,n} \\
-
 & \hat{m}_n \frac{\partial}{\partial \hat{t}}(\hat{n}_n \hat{u}_{n\parallel})
   + \hat{m}_n \frac{\partial}{\partial \hat{z}}(\hat{n}_n \hat{u}_{n\parallel}^2)
   + \frac{\partial \hat{p}_{n\parallel}}{\partial \hat{z}} \nonumber \\
 &\quad= -\hat{R}_\mathrm{CX} \hat{m}_n \hat{n}_i \hat{n}_n (\hat{u}_{n\parallel} - \hat{u}_{i\parallel})
     - \hat{R}_\mathrm{ioniz} \hat{m}_n \hat{n}_e \hat{n}_n \hat{u}_{n\parallel}
     + \hat{S}_{n,\mathrm{mom}} \\
-
 & \frac{3}{2} \frac{\partial \hat{p}_n}{\partial \hat{t}}
   + \frac{\partial \hat{q}_{n\parallel}}{\partial \hat{z}} + \hat{p}_{n\parallel} \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}}
   + \frac{3}{2} \hat{u}_{n\parallel} \frac{\partial \hat{p}_n}{\partial \hat{z}} + \frac{3}{2} \hat{p}_n \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}} \nonumber \\
@@ -1789,17 +1710,12 @@ $F_s$, $w_\parallel$, $w_\perp$.
 \begin{align}
 &\frac{\partial F_n}{\partial \hat{t}} + \hat{\dot{z}} \frac{\partial F_n}{\partial \hat{z}} + \hat{\dot{w}}_\parallel \frac{\partial F_n}{\partial w_\parallel} + \hat{\dot{w}}_\perp \frac{\partial F_n}{\partial w_\perp}
     = \hat{\dot{F}}_n + \hat{\mathcal{C}}_n + \frac{\hat{v}_{Tn}^3}{\hat{n}_n} \hat{S}_n \\
-
 &\hat{\dot{z}} = \hat{v}_{Tn} w_\parallel + \hat{u}_{n\parallel} \\
-
 &\hat{\dot{w}}_\parallel = - \left( \frac{1}{\hat{v}_{Tn}} \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{t}} + \left( w_\parallel + \frac{\hat{u}_{n_\parallel}}{\hat{v}_{Tn}} \right) \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}} \right. \nonumber \\
     &\qquad\quad  \left. + \frac{w_\parallel}{\hat{v}_{Tn}} \frac{\partial \hat{v}_{Tn}}{\partial \hat{t}} + w_\parallel \left( w_\parallel + \frac{\hat{u}_{n\parallel}}{\hat{v}_{Tn}} \right) \frac{\partial \hat{v}_{Tn}}{\partial \hat{z}} \right) \\
-
 &\hat{\dot{w}}_\perp = -\left( \frac{w_\perp}{\hat{v}_{Tn}} \frac{\partial \hat{v}_{Tn}}{\partial \hat{t}} + \left( w_\parallel + \frac{\hat{u}_{n\parallel}}{\hat{v}_{Tn}} \right) w_\perp \frac{\partial \hat{v}_{Tn}}{\partial \hat{z}} \right) \\
-
 &\frac{\hat{\dot{F}}_n}{F_n} = \frac{3}{\hat{v}_{Tn}} \frac{\partial \hat{v}_{Tn}}{\partial \hat{t}} + \frac{3 (\hat{v}_{Tn} w_\parallel + \hat{u}_{n\parallel})}{\hat{v}_{Tn}} \frac{\partial \hat{v}_{Tn}}{\partial \hat{z}}
                    - \frac{1}{\hat{n}_n} \frac{\partial \hat{n}_n}{\partial \hat{t}} - \frac{(\hat{v}_{Tn} w_\parallel + \hat{u}_{n\parallel})}{\hat{n}_n} \frac{\partial \hat{n}_n}{\partial \hat{z}} \\
-
 \hat{\mathcal{C}}_n &= \hat{R}_\mathrm{CX} \hat{n}_i \left( \frac{\hat{v}_{Tn}^3}{\hat{v}_{Ti}^3} F_i - F_n \right) - \hat{R}_\mathrm{ioniz} \hat{n}_e F_n \\
 \end{align}
 ```
@@ -1860,11 +1776,8 @@ $\hat{\hat{w}}_\parallel = \hat{w}_\parallel / c_\mathrm{ref}$.
 \begin{align}
 &\frac{\partial \bar{F}_i}{\partial \hat{t}} + \hat{\dot{z}} \frac{\partial \bar{F}_i}{\partial \hat{r}} + \hat{\dot{z}} \frac{\partial \bar{F}_i}{\partial \hat{z}} + \hat{\dot{w}}_\parallel \frac{\partial \bar{F}_i}{\partial w_\parallel} + \hat{\dot{w}}_\perp \frac{\partial \bar{F}_i}{\partial w_\perp}
     = \hat{\dot{\bar{F}}}_i + \hat{\bar{\mathcal{C}}}_i + \frac{\hat{v}_{Ti}}{\hat{n}_i} \hat{\bar{S}}_i \\
-
 &\hat{\dot{r}} = \hat{v}_E^r \\
-
 &\hat{\dot{z}} = \hat{v}_E^z + b^z \hat{v}_{Ti} w_\parallel + b^z \hat{u}_{i\parallel} \\
-
 &\hat{\dot{w}}_\parallel =
   \frac{\hat{\dot{v}}_{i\parallel}}{\hat{v}_{Ti}}
   - \frac{1}{\hat{v}_{Ti}} \left( \frac{\partial \hat{u}_{i\parallel}}{\partial \hat{t}}
@@ -1873,9 +1786,7 @@ $\hat{\hat{w}}_\parallel = \hat{w}_\parallel / c_\mathrm{ref}$.
   - \frac{w_\parallel}{\hat{v}_{Ti}} \left( \frac{\partial \hat{v}_{Ti}}{\partial \hat{t}}
                                             + \hat{\dot{r}} \frac{\partial \hat{v}_{Ti}}{\partial \hat{r}}
                                             + \hat{\dot{z}} \frac{\partial \hat{v}_{Ti}}{\partial \hat{z}} \right) \\
-
 &\hat{\dot{v}}_{i\parallel} = - b^z \frac{1}{\hat{m}_i} \frac{\partial \hat{\phi}}{\partial \hat{z}} \\
-
 &\frac{\hat{\dot{\bar{F}}}_i}{\bar{F}_i} =
   \frac{1}{\hat{v}_{Ti}} \left(\frac{\partial \hat{v}_{Ti}}{\partial \hat{t}}
                                + \hat{\dot{r}} \frac{\partial \hat{v}_{Ti}}{\partial \hat{r}}
@@ -1883,7 +1794,6 @@ $\hat{\hat{w}}_\parallel = \hat{w}_\parallel / c_\mathrm{ref}$.
   - \frac{1}{\hat{n}_i} \left(\frac{\partial \hat{n}_i}{\partial \hat{t}}
                               + \hat{\dot{r}} \frac{\partial \hat{n}_i}{\partial \hat{r}}
                               + \hat{\dot{z}} \frac{\partial \hat{n}_i}{\partial \hat{z}} \right) \\
-
 &\hat{\bar{\mathcal{C}}}_i =
   \frac{\hat{v}_{Ti}}{\hat{n}_i} \int \hat{C}_{ii}\left[\frac{\hat{n}_i}{\hat{v}_{Ti}^3} F_i, \frac{\hat{n}_i}{\hat{v}_{Ti}^3} F_i\right] d^2 \hat{v}_\perp
   - \hat{R}_\mathrm{CX} \hat{n}_n \left( \bar{F}_i - \frac{\hat{v}_{Ti}}{\hat{v}_{Tn}} \bar{F}_n \right)
@@ -1903,7 +1813,6 @@ $\hat{\hat{w}}_\parallel = \hat{w}_\parallel / c_\mathrm{ref}$.
 &\quad= -\hat{R}_\mathrm{CX} \hat{m}_n \hat{n}_i \hat{n}_n (\hat{u}_{n\parallel} - \hat{u}_{i\parallel})
     - \hat{R}_\mathrm{ioniz} \hat{m}_n \hat{n}_e \hat{n}_n \hat{u}_{n\parallel}
     + \hat{S}_{n,\mathrm{mom}} \\
-
 & \frac{3}{2} \frac{\partial \hat{p}_n}{\partial \hat{t}}
   + \frac{\partial \hat{q}_{n\parallel}}{\partial \hat{z}} + \hat{p}_{n\parallel} \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}}
   + \frac{3}{2} \hat{u}_{n\parallel} \frac{\partial \hat{p}_n}{\partial \hat{z}} + \frac{3}{2} \hat{p}_n \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}} \nonumber \\
@@ -1960,15 +1869,11 @@ $\bar F_s$, $w_\parallel$, $w_\perp$.
 \begin{align}
 &\frac{\partial \bar{F}_n}{\partial \hat{t}} + \hat{\dot{z}} \frac{\partial \bar{F}_n}{\partial \hat{z}} + \hat{\dot{w}}_\parallel \frac{\partial \bar{F}_n}{\partial w_\parallel}
     = \hat{\dot{\bar{F}}}_n + \hat{\bar{\mathcal{C}}}_n + \frac{\hat{v}_{Tn}}{\hat{n}_n} \hat{\bar{S}}_n \\
-
 &\hat{\dot{z}} = \hat{v}_{Tn} w_\parallel + \hat{u}_{n\parallel} \\
-
 &\hat{\dot{w}}_\parallel = - \left( \frac{1}{\hat{v}_{Tn}} \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{t}} + \left( w_\parallel + \frac{\hat{u}_{n_\parallel}}{\hat{v}_{Tn}} \right) \frac{\partial \hat{u}_{n\parallel}}{\partial \hat{z}} \right. \nonumber \\
     &\qquad\quad  \left. + \frac{w_\parallel}{\hat{v}_{Tn}} \frac{\partial \hat{v}_{Tn}}{\partial \hat{t}} + w_\parallel \left( w_\parallel + \frac{\hat{u}_{n\parallel}}{\hat{v}_{Tn}} \right) \frac{\partial \hat{v}_{Tn}}{\partial \hat{z}} \right) \\
-
 &\frac{\hat{\dot{\bar{F}}}_n}{\bar{F}_n} = \frac{1}{\hat{v}_{Tn}} \frac{\partial \hat{v}_{Tn}}{\partial \hat{t}} + \frac{(\hat{v}_{Tn} w_\parallel + \hat{u}_{n\parallel})}{\hat{v}_{Tn}} \frac{\partial \hat{v}_{Tn}}{\partial \hat{z}}
                    - \frac{1}{\hat{n}_n} \frac{\partial \hat{n}_n}{\partial \hat{t}} - \frac{(\hat{v}_{Tn} w_\parallel + \hat{u}_{n\parallel})}{\hat{n}_n} \frac{\partial \hat{n}_n}{\partial \hat{z}} \\
-
 &\hat{\bar{\mathcal{C}}}_n = \hat{R}_\mathrm{CX} \hat{n}_i \left( \frac{\hat{v}_{Tn}}{\hat{v}_{Ti}} \bar{F}_i - \bar{F}_n \right) - R_\mathrm{ioniz} n_e \bar{F}_n \\
 \end{align}
 ```
@@ -2193,16 +2098,13 @@ energy equation over $\tilde{v}_{\|}$ instead of $w_{\|}$,
 \begin{align}
   \tilde{n}_{s}
   & = \frac{1}{\sqrt{\pi}}\int d\tilde{v}_{\|}\tilde{f}_{s}\\
-%
   \tilde{n}_{s}\tilde{u}_{s}
   & = \frac{1}{\sqrt{\pi}}\int d\tilde{v}_{\|}\tilde{v}_{\|}\tilde{f}_{s}\\
-%
   \tilde{p}_{\|,s}
   & = \frac{1}{\sqrt{\pi}}\int d\tilde{v}_{\|}\left(\tilde{v}_{\|}
       - \tilde{u}_{s}\right)^{2}\tilde{f}_{s}
     = \frac{1}{\sqrt{\pi}}\int d\tilde{v}_{\|}\tilde{v}_{\|}^{2}\tilde{f}_{s}
       - \tilde{n}_{s}\tilde{u}_{s}^{2}\\
-%
   \tilde{q}_{\|,s}
   & = \frac{1}{\sqrt{\pi}}\int d\tilde{v}_{\|}
       \left(\tilde{v}_{\|}-\tilde{u}_{s}\right)^{3}\tilde{f}_{s}
@@ -2221,7 +2123,6 @@ energy equation over $\tilde{v}_{\|}$ instead of $w_{\|}$,
        - 3\tilde{u}_{s}\frac{1}{\sqrt{\pi}}\int dv_{\|}v_{\|}^{2}f_{s}
        + 3u_{s}^{2}\frac{1}{\sqrt{\pi}}\int dv_{\|}v_{\|}f_{s}
        - u_{s}^{3}\frac{1}{\sqrt{\pi}}\int dv_{\|}f_{s} \\
-%
    & = \frac{1}{\sqrt{\pi}}\int d\tilde{v}_{\|}\tilde{v}_{\|}^{3}\tilde{f}_{s}
        - 3\tilde{u}_{s}\left(\tilde{p}_{\|,s}+\tilde{n}_{s}\tilde{u}_{s}^{2}\right)
        + 3\tilde{u}_{s}^{2}\tilde{n}_{s}\tilde{u}_{s}-\tilde{u}_{s}^{3}\tilde{n}_{s}
@@ -2248,7 +2149,6 @@ tildes from here on)
   \frac{\partial n_{i}}{\partial t}+\frac{\partial\left(n_{i}u_{i}\right)}{\partial z}
   & = -R_{in}\left(n_{n}n_{i}-n_{i}n_{n}\right)+R_{\mathrm{ion}}n_{i}n_{n}
       + \int dv_\parallel S_i\\
-%
   & = R_{\mathrm{ion}}n_{i}n_{n} + \int dv_\parallel S_i
 \end{align}
 ```
@@ -2276,7 +2176,6 @@ tildes from here on)
   + \frac{1}{2}\frac{\partial\phi}{\partial z}n_{i}
   & = -R_{in}\left(n_{n}n_{i}u_{i} - n_{i}n_{n}u_{n}\right)
       + R_{\mathrm{ion}}n_{i}n_{n}u_{n} \\
-%
   n_{i}\frac{\partial u_{i}}{\partial t}
   + u_{i}\left(R_{\mathrm{ion}}n_{i}n_{n} + \int dv_\parallel S_{i}\right)
   + \frac{\partial p_{\|,i}}{\partial z} + n_{i}u_{i}\frac{\partial u_{i}}{\partial z}
@@ -2328,7 +2227,6 @@ tildes from here on)
                    - n_{i}\left(p_{\|,n} + n_{n}u_{n}^{2}\right)\right)
       + R_{\mathrm{ion}}n_{i}\left(p_{\|,n} + n_{n}u_{n}^{2}\right)
       + \int dv_\parallel v_\parallel^2 S_{i} \\
-%
   \frac{p_{\|,i}}{\partial t} + 2u_{i}\frac{\partial n_{i}u_{i}}{\partial t}
   - u_{i}^{2}\frac{\partial n_{i}}{\partial t} + \frac{\partial\left(q_{\|,i}
   + 3u_{i}p_{\|,i} + n_{i}u_{i}^{3}\right)}{\partial z}
@@ -2337,7 +2235,6 @@ tildes from here on)
       - n_{i}\left(p_{\|,n} + n_{n}u_{n}^{2}\right)\right)
       + R_{\mathrm{ion}}n_{i}\left(p_{\|,n} + n_{n}u_{n}^{2}\right)
       + \int dv_\parallel v_\parallel^2 S_{i} \\
-%
   \frac{\partial p_{\|,i}}{\partial t} + 2u_{i}\left(-\frac{\partial p_{\|,i}}{\partial z}
   - \frac{\partial\left(n_{i}u_{i}^{2}\right)}{\partial z}
   - \frac{1}{2}\frac{\partial\phi}{\partial z}n_{i}
@@ -2353,7 +2250,6 @@ tildes from here on)
       - n_{i}\left(p_{\|,n} + n_{n}u_{n}^{2}\right)\right)
       + R_{\mathrm{ion}}n_{i}\left(p_{\|,n} + n_{n}u_{n}^{2}\right)
       + \int dv_\parallel v_\parallel^2 S_{i} \\
-%
   \frac{\partial p_{\|,i}}{\partial t} + u_{i}\frac{\partial p_{\|,i}}{\partial z}
   + 3p_{\|,i}\frac{\partial u_{i}}{\partial z} + \frac{\partial q_{\|,i}}{\partial z}
   & = -R_{in}\left(n_{n}\left(p_{\|,i} + n_{i}u_{i}^{2}\right) - n_{i}\left(p_{\|,n}
@@ -2361,7 +2257,6 @@ tildes from here on)
       & \quad + R_{\mathrm{ion}}n_{i}\left(p_{\|,n} + n_{n}u_{n}^{2} + n_{n}u_{i}^{2}
       - 2n_{n}u_{i}u_{n}\right)
       + \int dv_\parallel v_\parallel^2 S_{i} + u_{i}^2 \int dv_\parallel S_{i} \\
-%
   \frac{\partial p_{\|,i}}{\partial t} + u_{i}\frac{\partial p_{\|,i}}{\partial z}
   + 3p_{\|,i}\frac{\partial u_{i}}{\partial z} + \frac{\partial q_{\|,i}}{\partial z}
   & = -R_{in}\left(n_{n}p_{\|,i} - n_{i}p_{\|,n} - n_{i}n_{n}\left(u_{i}^{2} + u_{n}^{2}
@@ -2393,7 +2288,6 @@ and of the neutral DKE to give neutral moment equations
   \frac{\partial n_{n}}{\partial t} + \frac{\partial\left(n_{n}u_{n}\right)}{\partial z}
   & = -R_{i}\left(n_{i}n_{n} - n_{n}n_{i}\right) - R_{\mathrm{ion}}n_{i}n_{n}
       + \int dv_\parallel S_{n} \\
-%
   & =-R_{\mathrm{ion}}n_{i}n_{n} + \int dv_\parallel S_{n}
 \end{align}
 ```
@@ -2420,7 +2314,6 @@ and of the neutral DKE to give neutral moment equations
   + n_{n}u_{n}\frac{\partial u_{n}}{\partial z}
   & = -R_{in}\left(n_{i}n_{n}u_{n} - n_{n}n_{i}u_{i}\right)
       - R_{\mathrm{ion}}n_{i}n_{n}u_{n} \\
-%
   n_{n}\frac{\partial u_{n}}{\partial t}
   + u_{n}\left(-R_{\mathrm{ion}}n_{i}n_{n} + \int dv_\parallel S_{n}\right)
   + \frac{\partial p_{\|,n}}{\partial z}
@@ -2470,7 +2363,6 @@ and of the neutral DKE to give neutral moment equations
       + n_{i}u_{i}^{2}\right)\right)
       - R_{\mathrm{ion}}n_{i}\left(p_{\|,n} + n_{n}u_{n}^{2}\right)
       + \int dv_\parallel v_\parallel^2 S_{n} \\
-%
   \frac{\partial p_{\|,n}}{\partial t} + 2u_{n}\frac{\partial n_{n}u_{n}}{\partial t}
   - u_{n}^{2}\frac{\partial n_{n}}{\partial t} + \frac{\partial\left(q_{\|,n}
   + 3u_{n}p_{\|,n} + n_{n}u_{n}^{3}\right)}{\partial z}
@@ -2479,7 +2371,6 @@ and of the neutral DKE to give neutral moment equations
       + n_{i}u_{i}^{2}\right)\right) - R_{\mathrm{ion}}n_{i}\left(p_{\|,n}
       + n_{n}u_{n}^{2}\right)
       + \int dv_\parallel v_\parallel^2 S_{n} \\
-%
   \frac{\partial p_{\|,n}}{\partial t}
   + 2u_{n}\left(-\frac{\partial p_{\|,n}}{\partial z}
   - \frac{\partial\left(n_{n}u_{n}^{2}\right)}{\partial z}
@@ -2495,7 +2386,6 @@ and of the neutral DKE to give neutral moment equations
   + n_{i}u_{i}^{2}\right)\right)
   - R_{\mathrm{ion}}n_{i}\left(p_{\|,n} + n_{n}u_{n}^{2}\right)
   + \int dv_\parallel v_\parallel^2 S_{n} \\
-%
   \frac{\partial p_{\|,n}}{\partial t} + u_{n}\frac{\partial p_{\|,n}}{\partial z}
   + 3p_{\|,n}\frac{\partial u_{n}}{\partial z} + \frac{\partial q_{\|,n}}{\partial z}
   & = -R_{in}\left(n_{i}\left(p_{\|,n} + n_{n}u_{n}^{2}\right) - n_{n}\left(p_{\|,i}
@@ -2503,7 +2393,6 @@ and of the neutral DKE to give neutral moment equations
       - n_{n}n_{i}u_{i}\right)\right) - R_{\mathrm{ion}}n_{i}\left(p_{\|,n}
       + n_{n}u_{n}^{2} + n_{n}u_{n}^{2} - 2n_{n}u_{n}u_{n}\right)
       + \int dv_\parallel v_\parallel^2 S_{n} + u_{n}^2\int dv_\parallel S_{n} \\
-%
   \frac{\partial p_{\|,n}}{\partial t} + u_{n}\frac{\partial p_{\|,n}}{\partial z}
   + 3p_{\|,n}\frac{\partial u_{n}}{\partial z} + \frac{\partial q_{\|,n}}{\partial z}
   & = -R_{in}\left(n_{i}p_{\|,n} - n_{n}p_{\|,i} - n_{n}n_{i}\left(u_{n}^{2} + u_{i}^{2}
@@ -2552,12 +2441,10 @@ The derivatives transform as
   & \rightarrow\left.\frac{\partial f_{s}}{\partial t}\right|_{z,w\|}
                - \frac{1}{v_{\mathrm{th},s}}\frac{\partial u_{s}}{\partial t}\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,t}
                - \frac{w_{\|,s}}{v_{\mathrm{th},s}}\frac{\partial v_{\mathrm{th},s}}{\partial t}\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,t}\\
-%
   \left.\frac{\partial f_{s}}{\partial z}\right|_{z,v\|}
   & \rightarrow\left.\frac{\partial f_{s}}{\partial z}\right|_{t,w\|}
                - \frac{1}{v_{\mathrm{th},s}}\frac{\partial u_{s}}{\partial z}\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,t}
                - \frac{w_{\|,s}}{v_{\mathrm{th},s}}\frac{\partial v_{\mathrm{th},s}}{\partial z}\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,wt}\\
-%
   \left.\frac{\partial f_{s}}{\partial v_{\|}}\right|_{z,v\|}
   & \rightarrow\frac{1}{v_{\mathrm{th},s}}\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,t}
 \end{align}
@@ -2569,11 +2456,9 @@ use
 ```math
 \begin{align}
   v_{\mathrm{th},s}^{2} & = 2\frac{p_{\|,s}}{n_{s}} \\
-%
   \Rightarrow v_{\mathrm{th},s}\frac{\partial v_{\mathrm{th},s}}{\partial t}
   & = \frac{1}{n_{s}}\frac{\partial p_{\|,s}}{\partial t}
       - \frac{p_{\|,s}}{n_{s}^{2}}\frac{\partial n_{s}}{\partial t}\\
-%
   v_{\mathrm{th},s}\frac{\partial v_{\mathrm{th},s}}{\partial z}
   & = \frac{1}{n_{s}}\frac{\partial p_{\|,s}}{\partial z}
       - \frac{p_{\|,s}}{n_{s}^{2}}\frac{\partial n_{s}}{\partial z}
@@ -2589,23 +2474,19 @@ to convert the transformations above to
     - \frac{1}{v_{\mathrm{th},s}}\frac{\partial u_{s}}{\partial t}\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,w\|}
     - \frac{w_{\|,s}}{v_{\mathrm{th},s}^{2}}\left(\frac{1}{n_{s}}\frac{\partial p_{\|,s}}{\partial t}
     - \frac{p_{\|,s}}{n_{s}^{2}}\frac{\partial n_{s}}{\partial t}\right)\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,w\|}\\
-%
   & = \left.\frac{\partial f_{s}}{\partial t}\right|_{z,w\|}
       - \frac{1}{v_{\mathrm{th},s}}\frac{\partial u_{s}}{\partial t}\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,w\|}
       - \frac{w_{\|,s}}{2}\left(\frac{1}{p_{\|,s}}\frac{\partial p_{\|,s}}{\partial t}
       - \frac{1}{n_{s}}\frac{\partial n_{s}}{\partial t}\right)\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,w\|}\\
-%
   \left.\frac{\partial f_{s}}{\partial z}\right|_{z,v\|}
   & \rightarrow\left.\frac{\partial f_{s}}{\partial z}\right|_{z,w\|}
     - \frac{1}{v_{\mathrm{th},s}}\frac{\partial u_{s}}{\partial z}\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,w\|}
     - \frac{w_{\|,s}}{v_{\mathrm{th},s}^{2}}\left(\frac{1}{n_{s}}\frac{\partial p_{\|,s}}{\partial z}
     - \frac{p_{\|,s}}{n_{s}^{2}}\frac{\partial n_{s}}{\partial z}\right)\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,w\|}\\
-%
   & = \left.\frac{\partial f_{s}}{\partial z}\right|_{z,w\|}
       - \frac{1}{v_{\mathrm{th},s}}\frac{\partial u_{s}}{\partial z}\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,w\|}
       - \frac{w_{\|,s}}{2}\left(\frac{1}{p_{\|,s}}\frac{\partial p_{\|,s}}{\partial z}
       - \frac{1}{n_{s}}\frac{\partial n_{s}}{\partial z}\right)\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,w\|}\\
-%
   \left.\frac{\partial f_{s}}{\partial v_{\|}}\right|_{z,v\|}
   & \rightarrow\frac{1}{v_{\mathrm{th},s}}\left.\frac{\partial f_{s}}{\partial w_{\|,s}}\right|_{z,w\|}
 \end{align}
@@ -2648,7 +2529,6 @@ equations for the moment)
   - \frac{1}{n_{i}}\frac{\partial n_{i}}{\partial z}\right)\frac{\partial f_{i}}{\partial w_{\|,i}}\right)
   - \frac{1}{2v_{\mathrm{th},i}}\frac{\partial\phi}{\partial z}\frac{\partial f_{i}}{\partial w_{\|,i}}
   & = -R_{in}\left(n_{n}f_{i} - n_{i}f_{n}\right) + R_{\mathrm{ion}}n_{i}f_{n} + S_{i} \\
-%
   \frac{\partial f_{i}}{\partial t} + \left(v_{\mathrm{th},i}w_{\|,i}
   + u_{i}\right)\frac{\partial f_{i}}{\partial z}
   + \left[-\frac{1}{v_{\mathrm{th},i}}\frac{\partial u_{i}}{\partial t}
@@ -2716,7 +2596,6 @@ and the neutral DKE
   - \frac{w_{\|,n}}{2}\left(\frac{1}{p_{\|,n}}\frac{\partial p_{\|,n}}{\partial z}
   - \frac{1}{n_{n}}\frac{\partial n_{n}}{\partial z}\right)\frac{\partial f_{n}}{\partial w_{\|,n}}\right)
   & = -R_{in}\left(n_{i}f_{n} - n_{n}f_{i}\right) - R_{\mathrm{ion}}n_{i}f_{n} + S_{n} \\
-%
   \frac{\partial f_{n}}{\partial t} + \left(v_{\mathrm{th},n}w_{\|,n}
   + u_{n}\right)\frac{\partial f_{n}}{\partial z}
   + \left[-\frac{1}{v_{\mathrm{th},n}}\frac{\partial u_{n}}{\partial t}
@@ -2753,7 +2632,6 @@ We also normalise $f$ and write the DKEs for
 ```math
 \begin{align}
   g_{s} & =\frac{v_{\mathrm{th,s}}}{n_{s}}f_{s} \\
-%
   \Rightarrow\frac{\partial f_{s}}{\partial t}
   & = \frac{n_{s}}{v_{\mathrm{th},s}}\frac{\partial g_{s}}{\partial t}
   + \frac{g_{s}}{v_{\mathrm{th},s}}\frac{\partial n_{s}}{\partial t}
@@ -2773,7 +2651,6 @@ We also normalise $f$ and write the DKEs for
       + \frac{g_{s}}{v_{\mathrm{th},s}}\frac{\partial n_{s}}{\partial t}
       - \frac{n_{s}g_{s}}{v_{\mathrm{th},s}^{3}}\left(\frac{1}{n_{s}}\frac{\partial p_{\|,s}}{\partial t}
       - \frac{p_{\|,s}}{n_{s}^{2}}\frac{\partial n_{s}}{\partial t}\right) \\
-%
   & = \frac{n_{s}}{v_{\mathrm{th},s}}\frac{\partial g_{s}}{\partial t}
       + \frac{g_{s}}{v_{\mathrm{th},s}}\frac{\partial n_{s}}{\partial t}
       - \frac{g_{s}n_{s}}{2v_{\mathrm{th},s}p_{\|,s}}\frac{\partial p_{\|,s}}{\partial t}
@@ -2791,12 +2668,10 @@ We also normalise $f$ and write the DKEs for
   & = \frac{n_{s}}{v_{\mathrm{th},s}}\frac{\partial g_{s}}{\partial t}
       + \frac{3g_{s}}{2v_{\mathrm{th},s}}\frac{\partial n_{s}}{\partial t}
       - \frac{g_{s}n_{s}}{2v_{\mathrm{th},s}p_{\|,s}}\frac{\partial p_{\|,s}}{\partial t} \\
-%
   \frac{\partial f_{s}}{\partial z}
   & = \frac{n_{s}}{v_{\mathrm{th},s}}\frac{\partial g_{s}}{\partial z}
       + \frac{3g_{s}}{2v_{\mathrm{th},s}}\frac{\partial n_{s}}{\partial z}
       - \frac{g_{s}n_{s}}{2v_{\mathrm{th},s}p_{\|,s}}\frac{\partial p_{\|,s}}{\partial z} \\
-%
   \frac{\partial f_{s}}{\partial w_{\|,s}}
   & = \frac{n_{s}}{v_{\mathrm{th},s}}\frac{\partial g_{s}}{\partial w_{\|,s}},
 \end{align}
@@ -2853,7 +2728,6 @@ for the ion DKE and $-$'ve sign for the neutral DKE.
   & = -R_{ss'}n_{s'}\left(g_{s} - \frac{v_{\mathrm{th},s}}{v_{\mathrm{th},s'}}g_{s'}\right)
       \pm R_{\mathrm{ion}}\frac{v_{\mathrm{th},s}}{n_{s}}n_{i}\frac{n_{n}}{v_{\mathrm{th},n}}g_{n}
       + \frac{v_{\mathrm{th},s}}{n_{s}} S_{s} \\
-%
   \Rightarrow & \frac{\partial g_{s}}{\partial t}
   + \left(v_{\mathrm{th},s}w_{\|,s} + u_{s}\right)\frac{\partial g_{s}}{\partial z}
   + \frac{3g_{s}}{2n_{s}}\frac{\partial n_{s}}{\partial t}
@@ -2982,7 +2856,6 @@ So then if we use the moment equations we can rewrite the DKE as
   & = -R_{ss'}n_{s'}\left(g_{s} - \frac{v_{\mathrm{th},s}}{v_{\mathrm{th},s'}}g_{s'}\right)
       \pm R_{\mathrm{ion}}\frac{v_{\mathrm{th},s}}{n_{s}}n_{i}\frac{n_{n}}{v_{\mathrm{th},n}}g_{n}
       + \frac{v_{\mathrm{th},s}}{n_{s}} S_{s} \\
-%
   \Rightarrow & \frac{\partial g_{s}}{\partial t}
   + \left(v_{\mathrm{th},s}w_{\|,s} + u_{s}\right)\frac{\partial g_{s}}{\partial z}
   + \frac{3g_{s}}{2n_{s}}\left(\pm R_{\mathrm{ion}}n_{i}n_{n} + \int dv_\parallel S_{s}
@@ -3007,7 +2880,6 @@ So then if we use the moment equations we can rewrite the DKE as
   & = -R_{ss'}n_{s'}\left(g_{s} - \frac{v_{\mathrm{th},s}}{v_{\mathrm{th},s'}}g_{s'}\right)
       \pm R_{\mathrm{ion}}\frac{v_{\mathrm{th},s}}{n_{s}}n_{i}\frac{n_{n}}{v_{\mathrm{th},n}}g_{n}
       + \frac{v_{\mathrm{th},s}}{n_{s}} S_{s}\\
-%
   \Rightarrow & \frac{\partial g_{s}}{\partial t}
   + \left(v_{\mathrm{th},s}w_{\|,s} + u_{s}\right)\frac{\partial g_{s}}{\partial z}
   + g_{s}\left(\pm\frac{3}{2}R_{\mathrm{ion}}n_{i}\frac{n_{n}}{n_{s}}
