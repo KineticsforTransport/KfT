@@ -33,7 +33,6 @@ Note this function assumes the input is given at a single spatial position.
         return nothing
     end
 
-    f1d = @view f[:,1]
     if moments.evolve_p
         # fnew = (A + B*wpa + C*(wpa^2 + wperp^2))*f
         # Constraints:
