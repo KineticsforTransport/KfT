@@ -1,7 +1,7 @@
 module electron_fluid_equations
 
 export calculate_electron_density!
-export calculate_electron_upar_from_charge_conservation!
+export calculate_electron_n_upar_from_zero_parallel_current!
 export calculate_electron_moments!
 export calculate_electron_moments_no_r!
 export electron_energy_equation!
@@ -58,77 +58,47 @@ function calculate_electron_density_no_r!(dens_e, dens_i, ir)
 end
 
 """
-use charge conservation equation to solve for the electron parallel flow density:
+use charge conservation equation to solve for the electron parallel particle flux:
     d/dz(sum_i n_i upar_i - n_e upar_e) = 0
     ==> {sum_i n_i upar_i}(z) - {sum_i n_i upar_i}(zbound) = {n_e upar_e}(z) - {n_e upar_e}(zbound)
 inputs: 
-    upar_e = should contain updated electron parallel flow at boundaries in zed
-    dens_e = electron particle density
-    upar_i = ion parallel flow density
-    dens_i = ion particle density
+    n_upar_e = should contain updated electron parallel particle flux at boundaries in zed
+    n_upar_i = ion parallel particle flu
 output:
-    upar_e = contains the updated electron parallel flow
+    n_upar_e = contains the updated electron parallel flow
 """
-function calculate_electron_upar_from_charge_conservation!(upar_e, dens_e, upar_i, dens_i,
-                                                           electron_model, r, z)
+function calculate_electron_n_upar_from_zero_parallel_current!(n_upar_e, n_upar_i)
     @begin_r_anyzv_region()
     @loop_r ir begin
-        @views calculate_electron_upar_from_charge_conservation_no_r!(
-                   upar_e[:,ir], dens_e[:,ir], upar_i[:,ir,:], dens_i[:,ir,:],
-                   electron_model, r, z, ir)
+        @views calculate_electron_n_upar_from_zero_parallel_current_no_r!(
+                   n_upar_e[:,ir], n_upar_i[:,ir,:])
     end
     return nothing
 end
-function calculate_electron_upar_from_charge_conservation_no_r!(upar_e, dens_e, upar_i,
-                                                                dens_i, electron_model, r,
-                                                                z, ir)
+function calculate_electron_n_upar_from_zero_parallel_current_no_r!(n_upar_e, n_upar_i)
     @begin_anyzv_z_region()
-    # initialise the electron parallel flow density to zero
     @loop_z iz begin
-        upar_e[iz] = 0.0
+        # Set the electron parallel particle flux equal to the sum of the ion parallel
+        # particle fluxes (this should be weighted by the ion charges when charges other
+        # than +1 are allowed), so that the parallel current is zero.
+        n_upar_e[iz] = sum(@view(n_upar_i[iz,:]))
     end
-    # if using a simple logical sheath model, then the electron parallel current at the boundaries in zed
-    # is equal and opposite to the ion parallel current
-    if electron_model ∈ (boltzmann_electron_response_with_simple_sheath,
-                         braginskii_fluid, kinetic_electrons,
-                         kinetic_electrons_with_temperature_equation)
-        boundary_flux = @view r.scratch_shared[ir:ir]
-        boundary_ion_flux = @view r.scratch_shared2[ir:ir]
-        @begin_anyzv_region()
-        @anyzv_serial_region begin
-            if z.irank == 0
-                boundary_flux[] = 0.0
-                boundary_ion_flux[] = 0.0
-                for is ∈ 1:size(dens_i, 2)
-                    boundary_flux[] += dens_i[1,is] * upar_i[1,is]
-                    boundary_ion_flux[] += dens_i[1,is] * upar_i[1,is]
-                end
-            end
-            MPI.Bcast!(boundary_flux, 0, z.comm)
-            MPI.Bcast!(boundary_ion_flux, 0, z.comm)
-        end
-        # loop over ion species, adding each species contribution to the
-        # ion parallel particle flux at the boundaries in zed
+    return nothing
+end
+
+function calculate_electron_upar!(electron_upar, electron_density, electron_n_upar)
+    @begin_r_anyzv_region()
+    @loop_r ir begin
         @begin_anyzv_z_region()
-        @loop_z iz begin
-            # initialise the electron particle flux to its value at the boundary in
-            # zed and subtract the ion boundary flux - we want to calculate upar_e =
-            # boundary_flux + (ion_flux - boundary_ion_flux) as at this intermediate
-            # point upar is actually the electron particle flux
-            upar_e[iz] = boundary_flux[] - boundary_ion_flux[]
-            # add the contributions to the electron particle flux from the various ion species
-            # particle fluxes
-            @loop_s is begin
-                upar_e[iz] += dens_i[iz,is] * upar_i[iz,is]
-            end
-            # convert from parallel particle flux to parallel particle density
-            upar_e[iz] /= dens_e[iz]
-        end
-    else
-        @begin_anyzv_z_region()
-        @loop_z iz begin
-            upar_e[iz] = upar_i[iz,1]
-        end
+        @views calculate_electron_upar_no_r!(electron_upar[:,ir], electron_density[:,ir],
+                                             electron_n_upar[:,ir])
+    end
+    return nothing
+end
+
+function calculate_electron_upar_no_r!(electron_upar, electron_density, electron_n_upar)
+    @loop_z iz begin
+        electron_upar[iz] = electron_n_upar[iz] / electron_density[iz]
     end
     return nothing
 end
@@ -153,10 +123,10 @@ end
             this_pdf = @view pdf_electron[:,:,:,ir]
         end
         @views calculate_electron_moments_no_r!(this_pdf, scratch.electron_density[:,ir],
-                                                scratch.electron_upar[:,ir],
+                                                scratch.electron_n_upar[:,ir],
                                                 scratch.electron_p[:,ir],
                                                 scratch.density[:,ir,:],
-                                                scratch.upar[:,ir,:], moments,
+                                                scratch.n_upar[:,ir,:], moments,
                                                 composition, collisions, r, z, vperp, vpa,
                                                 ir)
     end
@@ -164,42 +134,40 @@ end
     # The anyzv loop over r above skips points in r that are duplicated (i.e. one of the
     # copies of the element boundary points at sub-domain or periodic boundaries). Now
     # fill in the duplicate points.
-    halo_swap!(r, z, scratch.electron_density, scratch.electron_upar, scratch.electron_p,
-               moments.electron.vth, moments.electron.temp, moments.electron.ppar,
-               moments.electron.qpar)
+    halo_swap!(r, z, scratch.electron_density, scratch.electron_n_upar,
+               moments.electron.upar, scratch.electron_p, moments.electron.vth,
+               moments.electron.temp, moments.electron.ppar, moments.electron.qpar)
 
     return nothing
 end
 
-function calculate_electron_moments_no_r!(pdf_electron, electron_density, electron_upar,
-                                          electron_p, ion_density, ion_upar, moments,
+function calculate_electron_moments_no_r!(pdf_electron, electron_density, electron_n_upar,
+                                          electron_p, ion_density, ion_n_upar, moments,
                                           composition, collisions, r, z, vperp, vpa, ir)
     calculate_electron_density_no_r!(electron_density, ion_density, ir)
-    calculate_electron_upar_from_charge_conservation_no_r!(
-        electron_upar, electron_density, ion_upar, ion_density,
-        composition.electron_physics, r, z, ir)
-    if composition.electron_physics ∉ (braginskii_fluid, kinetic_electrons,
-                                       kinetic_electrons_with_temperature_equation)
-        @begin_anyzv_z_region()
-        @loop_z iz begin
-            electron_p[iz] = 0.5 * composition.me_over_mi *
-                             electron_density[iz] * moments.electron.vth[iz,ir]^2
-        end
-    end
+    calculate_electron_n_upar_from_zero_parallel_current_no_r!(
+        electron_n_upar, ion_n_upar)
+    @begin_anyzv_z_region()
+    @views calculate_electron_upar_no_r!(moments.electron.upar[:,ir], electron_density,
+                                         electron_n_upar)
     @views update_electron_vth_temperature_no_r!(moments.electron.vth[:,ir],
                                                  moments.electron.temp[:,ir], electron_p,
                                                  electron_density, composition)
     @views calculate_electron_ppar_no_r!(moments.electron.ppar[:,ir], electron_density,
-                                         electron_upar, electron_p,
+                                         moments.electron.upar[:,ir], electron_p,
                                          moments.electron.vth[:,ir], pdf_electron, vpa,
                                          vperp, z, composition.me_over_mi)
-    calculate_electron_qpar_no_r!(moments.electron, pdf_electron, electron_p,
-                                  electron_density, electron_upar, ion_upar,
-                                  collisions.electron_fluid.nu_ei, composition.me_over_mi,
-                                  composition.electron_physics, vperp, vpa, ir)
+    @views calculate_electron_qpar_no_r!(moments.electron, pdf_electron, electron_p,
+                                         electron_density, moments.electron.upar[:,ir],
+                                         moments.ion.upar[:,ir,:],
+                                         collisions.electron_fluid.nu_ei,
+                                         composition.me_over_mi,
+                                         composition.electron_physics, vperp, vpa, ir)
     if composition.electron_physics == braginskii_fluid
-        electron_fluid_qpar_boundary_condition!(electron_p, electron_upar,
-                                                electron_density, moments.electron, z)
+        @views electron_fluid_qpar_boundary_condition!(electron_p,
+                                                       moments.electron.upar[:,ir],
+                                                       electron_density, moments.electron,
+                                                       z)
     end
     return nothing
 end
@@ -237,197 +205,91 @@ end
                          density_neutral, uz_neutral, p_neutral, moments, collisions, dt,
                          composition, electron_source_settings, num_diss_params, z, ir;
                          conduction=true, ion_dt=nothing) = begin
-    if composition.electron_physics == kinetic_electrons_with_temperature_equation
-        # Hacky way to implement temperature equation:
-        #  - convert p to T by dividing by density
-        #  - update T with a forward-Euler step using the temperature equation
-        #  - multiply by density to get back to p (should this be new density rather than
-        #    old density? For initial testing, only looking at the electron initialisation
-        #    where density is not updated, this does not matter).
 
-        @begin_anyzv_z_region()
-        # define some abbreviated variables for convenient use in rest of function
-        me_over_mi = composition.me_over_mi
-        nu_ei = collisions.electron_fluid.nu_ei
-        T_in = @view moments.temp[:,ir]
-        dT_dt = @view moments.dT_dt[:,ir]
-        # calculate contribution to rhs of energy equation (formulated in terms of pressure)
-        # arising from derivatives of p, qpar and upar
+    @begin_anyzv_z_region()
+    # define some abbreviated variables for convenient use in rest of function
+    me_over_mi = composition.me_over_mi
+    nu_ei = collisions.electron_fluid.nu_ei
+    dp_dt = @view moments.dp_dt[:,ir]
+    # calculate contribution to rhs of energy equation (formulated in terms of pressure)
+    # arising from derivatives of p, qpar and upar
+    @loop_z iz begin
+        dp_dt[iz] = -(electron_upar[iz]*moments.dp_dz[iz,ir]
+                      + p_in[iz]*moments.dupar_dz[iz,ir]
+                      + 2.0 / 3.0 * electron_ppar[iz]*moments.dupar_dz[iz,ir])
+    end
+    if conduction
         @loop_z iz begin
-            dT_dt[iz] = -(electron_upar[iz] * moments.dT_dz[iz,ir]
-                          + 2.0 / 3.0 * electron_ppar[iz] / density_in[iz] *
-                            moments.dupar_dz[iz,ir])
+            dp_dt[iz] -= 2.0 / 3.0 * moments.dqpar_dz[iz,ir]
         end
-        if conduction
-            @loop_z iz begin
-                dT_dt[iz] -= 2.0 / 3.0 * moments.dqpar_dz[iz,ir] / electron_density_in[iz]
-            end
+    end
+    # compute the contribution to the rhs of the energy equation
+    # arising from artificial diffusion
+    diffusion_coefficient = num_diss_params.electron.moment_dissipation_coefficient
+    if diffusion_coefficient > 0.0
+        @loop_z iz begin
+            dp_dt[iz] += diffusion_coefficient*moments.d2p_dz2[iz,ir]
         end
-        # compute the contribution to the rhs of the energy equation
-        # arising from artificial diffusion
-        diffusion_coefficient = num_diss_params.electron.moment_dissipation_coefficient
-        if diffusion_coefficient > 0.0
-            error("diffusion not implemented for electron temperature equation yet")
-            @loop_z iz begin
-                dT_dt[iz] += diffusion_coefficient*moments.d2T_dz2[iz,ir]
-            end
+    end
+    # compute the contribution to the rhs of the energy equation
+    # arising from electron-ion collisions
+    if nu_ei > 0.0
+        @loop_s_z is iz begin
+            dp_dt[iz] += (2 * me_over_mi * nu_ei * (ion_p[iz,is] - p_in[iz]))
+            dp_dt[iz] += ((2/3) * moments.parallel_friction[iz]
+                          * (ion_upar[iz,is]-electron_upar[iz]))
         end
-        # compute the contribution to the rhs of the energy equation
-        # arising from electron-ion collisions
-        if nu_ei > 0.0
-            @loop_s_z is iz begin
-                dT_dt[iz] += (2 * me_over_mi * nu_ei * (ion_p[iz,is]/ion_density[iz,is] - T_in[iz]))
-                dT_dt[iz] += ((2/3) * moments.parallel_friction[iz,ir]
-                                    * (ion_upar[iz,is]-electron_upar[iz])) / electron_density_in[iz]
-            end
-        end
-        # add in contributions due to charge exchange/ionization collisions
+    end
+    # add in contributions due to charge exchange/ionization collisions
+    if composition.n_neutral_species > 0
         charge_exchange_electron = collisions.reactions.electron_charge_exchange_frequency
         ionization_electron = collisions.reactions.electron_ionization_frequency
         ionization_energy = collisions.reactions.ionization_energy
-        if composition.n_neutral_species > 0
-            if abs(charge_exchange_electron) > 0.0
-                @loop_sn_z isn iz begin
-                    dT_dt[iz] +=
-                        me_over_mi * charge_exchange_electron * (
-                            2*(p_neutral[iz,isn] -
-                               density_neutral[iz,isn]*T_in[iz]) +
-                            (2/3)*density_neutral[iz,isn] *
-                            (uz_neutral[iz,isn] - electron_upar[iz])^2)
-                end
-            end
-            if abs(ionization_electron) > 0.0
-                @loop_sn_z isn iz begin
-                    dT_dt[iz] +=
-                        (2/3) * ionization_electron * density_neutral[iz,isn] * (
-                            T_in[iz] - ionization_energy)
-                end
+        if abs(charge_exchange_electron) > 0.0
+            @loop_sn_z isn iz begin
+                dp_dt[iz] +=
+                    me_over_mi * charge_exchange_electron * (
+                    (electron_density_in[iz]*p_neutral[iz,isn] -
+                    density_neutral[iz,isn]*p_in[iz]) +
+                    (1/3)*me_over_mi*electron_density_in[iz]*density_neutral[iz,isn] *
+                    (uz_neutral[iz,isn] - electron_upar[iz])^2)
             end
         end
-
-        for index ∈ eachindex(electron_source_settings)
-            if electron_source_settings[index].active
-                pressure_source_amplitude = @view moments.external_source_pressure_amplitude[:, ir, index]
-                density_source_amplitude = @view moments.external_source_density_amplitude[:, ir, index]
-                @loop_z iz begin
-                    dT_dt[iz] += (pressure_source_amplitude[iz]
-                                  - T_in[iz] * density_source_amplitude[iz]) /
-                                 electron_density_in[iz]
-                end
+        if abs(ionization_electron) > 0.0
+            @loop_sn_z isn iz begin
+                dp_dt[iz] +=
+                    -ionization_electron * density_neutral[iz,isn] *
+                     electron_density_in[iz] * ionization_energy
             end
         end
+    end
 
-        if ion_dt !== nothing
-            # Add source term to turn steady state solution into a backward-Euler
-            # update of electron_p with the ion timestep `ion_dt`.
-            p_previous_ion_step = @view moments.electron.p[:,ir]
+    for index ∈ eachindex(electron_source_settings)
+        if electron_source_settings[index].active
+            source_amplitude = @view moments.external_source_pressure_amplitude[:, ir, index]
             @loop_z iz begin
-                # At this point, p_out = p_in + dt*RHS(p_in). Here we add a
-                # source/damping term so that in the steady state of the electron
-                # pseudo-timestepping iteration,
-                #   RHS(p) - (p - p_previous_ion_step) / ion_dt = 0,
-                # resulting in a backward-Euler step (as long as the
-                # pseudo-timestepping loop converges).
-                dT_dt[iz] += -(p_in[iz] - p_previous_ion_step[iz]) / electron_density_in[iz] / ion_dt
+                dp_dt[iz] += source_amplitude[iz]
             end
         end
+    end
 
-        # Now that the time derivative for temperature is calculated, convert to an update
-        # of pressure, p_out.
+    if ion_dt !== nothing
+        # Add source term to turn steady state solution into a backward-Euler
+        # update of electron_p with the ion timestep `ion_dt`.
+        p_previous_ion_step = @view moments.p[:,ir]
         @loop_z iz begin
-            # The following is equivalent to converting to temperature, adding time
-            # derivative, converting back to pressure, like
-            # p_out[iz] *= 1.0 / electron_density_in[iz]
-            # p_out[iz] += dt * dT_dt[iz]
-            # p_out[iz] *= electron_density_out[iz]
-            p_out[iz] += electron_density_out[iz] * dt * dT_dt[iz]
+            # At this point, p_out = p_in + dt*RHS(p_in). Here we add a
+            # source/damping term so that in the steady state of the electron
+            # pseudo-timestepping iteration,
+            #   RHS(p) - (p - p_previous_ion_step) / ion_dt = 0,
+            # resulting in a backward-Euler step (as long as the
+            # pseudo-timestepping loop converges).
+            dp_dt[iz] += -(p_in[iz] - p_previous_ion_step[iz]) / ion_dt
         end
-    else
-        @begin_anyzv_z_region()
-        # define some abbreviated variables for convenient use in rest of function
-        me_over_mi = composition.me_over_mi
-        nu_ei = collisions.electron_fluid.nu_ei
-        dp_dt = @view moments.dp_dt[:,ir]
-        # calculate contribution to rhs of energy equation (formulated in terms of pressure)
-        # arising from derivatives of p, qpar and upar
-        @loop_z iz begin
-            dp_dt[iz] = -(electron_upar[iz]*moments.dp_dz[iz,ir]
-                          + p_in[iz]*moments.dupar_dz[iz,ir]
-                          + 2.0 / 3.0 * electron_ppar[iz]*moments.dupar_dz[iz,ir])
-        end
-        if conduction
-            @loop_z iz begin
-                dp_dt[iz] -= 2.0 / 3.0 * moments.dqpar_dz[iz,ir]
-            end
-        end
-        # compute the contribution to the rhs of the energy equation
-        # arising from artificial diffusion
-        diffusion_coefficient = num_diss_params.electron.moment_dissipation_coefficient
-        if diffusion_coefficient > 0.0
-            @loop_z iz begin
-                dp_dt[iz] += diffusion_coefficient*moments.d2p_dz2[iz,ir]
-            end
-        end
-        # compute the contribution to the rhs of the energy equation
-        # arising from electron-ion collisions
-        if nu_ei > 0.0
-            @loop_s_z is iz begin
-                dp_dt[iz] += (2 * me_over_mi * nu_ei * (ion_p[iz,is] - p_in[iz]))
-                dp_dt[iz] += ((2/3) * moments.parallel_friction[iz]
-                              * (ion_upar[iz,is]-electron_upar[iz]))
-            end
-        end
-        # add in contributions due to charge exchange/ionization collisions
-        if composition.n_neutral_species > 0
-            charge_exchange_electron = collisions.reactions.electron_charge_exchange_frequency
-            ionization_electron = collisions.reactions.electron_ionization_frequency
-            ionization_energy = collisions.reactions.ionization_energy
-            if abs(charge_exchange_electron) > 0.0
-                @loop_sn_z isn iz begin
-                    dp_dt[iz] +=
-                        me_over_mi * charge_exchange_electron * (
-                        (electron_density_in[iz]*p_neutral[iz,isn] -
-                        density_neutral[iz,isn]*p_in[iz]) +
-                        (1/3)*me_over_mi*electron_density_in[iz]*density_neutral[iz,isn] *
-                        (uz_neutral[iz,isn] - electron_upar[iz])^2)
-                end
-            end
-            if abs(ionization_electron) > 0.0
-                @loop_sn_z isn iz begin
-                    dp_dt[iz] +=
-                        -ionization_electron * density_neutral[iz,isn] *
-                         electron_density_in[iz] * ionization_energy
-                end
-            end
-        end
+    end
 
-        for index ∈ eachindex(electron_source_settings)
-            if electron_source_settings[index].active
-                source_amplitude = @view moments.external_source_pressure_amplitude[:, ir, index]
-                @loop_z iz begin
-                    dp_dt[iz] += source_amplitude[iz]
-                end
-            end
-        end
-
-        if ion_dt !== nothing
-            # Add source term to turn steady state solution into a backward-Euler
-            # update of electron_p with the ion timestep `ion_dt`.
-            p_previous_ion_step = @view moments.p[:,ir]
-            @loop_z iz begin
-                # At this point, p_out = p_in + dt*RHS(p_in). Here we add a
-                # source/damping term so that in the steady state of the electron
-                # pseudo-timestepping iteration,
-                #   RHS(p) - (p - p_previous_ion_step) / ion_dt = 0,
-                # resulting in a backward-Euler step (as long as the
-                # pseudo-timestepping loop converges).
-                dp_dt[iz] += -(p_in[iz] - p_previous_ion_step[iz]) / ion_dt
-            end
-        end
-
-        @loop_z iz begin
-            p_out[iz] += dt * dp_dt[iz]
-        end
+    @loop_z iz begin
+        p_out[iz] += dt * dp_dt[iz]
     end
 
     return nothing
@@ -480,9 +342,11 @@ function electron_braginskii_conduction!(p_out::AbstractVector{mk_float},
     qpar = @view electron_moments.qpar[:,ir]
     dqpar_dz = @view electron_moments.dqpar_dz[:,ir]
 
+    @begin_anyzv_z_region()
     update_electron_vth_temperature_no_r!(vth, temp, p_in, dens, composition)
     derivative_z_anyzv!(dT_dz, temp, buffer_r_1, buffer_r_2, buffer_r_3, buffer_r_4,
                         z_spectral, z)
+    @begin_anyzv_z_region()
     calculate_electron_qpar_no_r!(electron_moments, nothing, p_in, dens, upar_e, upar_i,
                                   collisions.electron_fluid.nu_ei, composition.me_over_mi,
                                   composition.electron_physics, nothing, nothing, ir)
@@ -507,8 +371,8 @@ end
         p_out = @view fvec_out.electron_p[:,ir]
         p_in = @view fvec_in.electron_p[:,ir]
         dens = @view fvec_in.electron_density[:,ir]
-        upar_e = @view fvec_in.electron_upar[:,ir]
-        upar_i = @view fvec_in.upar[:,ir]
+        upar_e = @view moments.electron.upar[:,ir]
+        upar_i = @view moments.ion.upar[:,ir,1]
 
         # Explicit timestep to give initial guess for implicit solve
         electron_braginskii_conduction!(p_out, p_in, dens, upar_e, upar_i,
@@ -589,8 +453,9 @@ end
 
 """
 """
-function calculate_electron_parallel_friction_force!(friction, dens_e, upar_e, upar_i, dTe_dz,
-                                                     me_over_mi, nu_ei, electron_model)
+function calculate_electron_parallel_friction_force!(friction, dens_e, upar_e, upar_i,
+                                                     dTe_dz, me_over_mi, nu_ei,
+                                                     electron_model)
     @begin_r_z_region()
     if electron_model == braginskii_fluid
         @loop_r_z ir iz begin
@@ -614,11 +479,9 @@ function calculate_electron_ppar_no_r!(ppar, density, upar, p, vth, ff, vpa, vpe
                                        me_over_mi)
     @debug_consistency_checks z.n == size(ppar, 1) || throw(BoundsError(ppar))
 
-    @begin_anyzv_z_region()
-
     # Only moment-kinetic electrons supported
     evolve_density = true
-    evolve_upar = true
+    evolve_n_upar = true
     evolve_p = true
 
     if evolve_p
@@ -642,7 +505,7 @@ function calculate_electron_ppar_no_r!(ppar, density, upar, p, vth, ff, vpa, vpe
                 ppar[iz] = p[iz]
             end
         end
-    elseif evolve_upar
+    elseif evolve_n_upar
         # this is the case where the parallel flow and density are evolved separately
         # from the normalized pdf; the vpa coordinate is <v_∥ - upar_s) / c_ref> and so we
         # set upar = 0 in the call to get_vpa2_moment because the mean flow of the
@@ -698,6 +561,7 @@ function calculate_electron_qpar!(electron_moments, pdf, p_e, dens_e, upar_e, up
         electron_pdf = pdf
     end
     @loop_r ir begin
+        @begin_anyzv_z_region()
         if electron_pdf === nothing
             this_pdf = nothing
         else
@@ -717,7 +581,6 @@ function calculate_electron_qpar_no_r!(electron_moments, pdf, p_e, dens_e, upar_
     vth_e = @view electron_moments.vth[:,ir]
     if electron_model == braginskii_fluid
         dTe_dz = @view electron_moments.dT_dz[:,ir]
-        @begin_anyzv_z_region()
         # use the classical Braginskii expression for the electron heat flux
         @loop_z iz begin
             qpar_e[iz] = 0.0
@@ -730,13 +593,11 @@ function calculate_electron_qpar_no_r!(electron_moments, pdf, p_e, dens_e, upar_
                 qpar_e[iz] -= 3.16 * p_e[iz] / (me_over_mi * nu_ei) * dTe_dz[iz]
             end
         end
-    elseif electron_model ∈ (kinetic_electrons,
-                             kinetic_electrons_with_temperature_equation)
+    elseif electron_model === kinetic_electrons
         # use the modified electron pdf to calculate the electron heat flux
         calculate_electron_qpar_from_pdf_no_r!(qpar_e, dens_e, vth_e, pdf, vperp, vpa,
                                                me_over_mi, ir)
     else
-        @begin_anyzv_z_region()
         # qpar_e is not used. Initialize to 0.0 to avoid failure of
         # @debug_track_initialized check
         @loop_z iz begin
@@ -765,7 +626,6 @@ loop over `r`. `pdf` should have no r-dimension, while the moment variables are 
 `ir`.
 """
 function calculate_electron_qpar_from_pdf_no_r!(qpar, dens, vth, pdf, vperp, vpa, me, ir)
-    @begin_anyzv_z_region()
     @loop_z iz begin
         @views qpar[iz] = 0.5*me*dens[iz]*vth[iz]^3*integral((vperp,vpa)->(vpa*(vpa^2+vperp^2)), pdf[:, :, iz], vperp, vpa)
     end
@@ -786,8 +646,6 @@ function update_electron_vth_temperature!(moments, p, dens, composition, ir)
 end
 
 function update_electron_vth_temperature_no_r!(vth, temp, p, dens, composition)
-    @begin_anyzv_z_region()
-
     me = composition.me_over_mi
     @loop_z iz begin
         this_p = max(p[iz], 0.0)

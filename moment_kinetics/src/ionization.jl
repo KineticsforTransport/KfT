@@ -45,41 +45,41 @@ using ..timer_utils
             # values of dz/dt; as charge exchange and ionization collisions require
             # the evaluation of the pdf for species s' to obtain the update for species s,
             # will thus have to interpolate between the different vpa grids
-            if moments.evolve_upar && moments.evolve_p
-                # if evolve_ppar = true and evolve_upar = true, vpa coordinate is
+            if moments.evolve_n_upar && moments.evolve_p
+                # if evolve_p = true and evolve_n_upar = true, vpa coordinate is
                 # wpahat_s = (vpa-upar_s)/vth_s;
                 # we have f_{s'}(wpahat_{s'}) = f_{s'}((wpahat_s * vth_s + upar_s - upar_{s'}) / vth_{s'});
                 # to get f_{s'}(wpahat_s), need to obtain wpahat_s grid locations
                 # in terms of the wpahat_{s'} coordinate:
                 # (wpahat_{s'})_j = ((wpahat_{s})_j * vth_{s} + upar_{s} - upar_{s'}) / vth_{s'}
-                new_grid = @. vpa.scratch = (vpa.grid * moments.ion.vth[iz,ir,is] + fvec_in.upar[iz,ir,is] - fvec_in.uz_neutral[iz,ir,isn]) / moments.neutral.vth[iz,ir,isn]
-            elseif !moments.evolve_upar
-                # if evolve_ppar = true and evolve_upar = false, vpa coordinate is
+                new_grid = @. vpa.scratch = (vpa.grid * moments.ion.vth[iz,ir,is] + moments.ion.upar[iz,ir,is] - moments.neutral.uz[iz,ir,isn]) / moments.neutral.vth[iz,ir,isn]
+            elseif !moments.evolve_n_upar && moments.evolve_p
+                # if evolve_p = true and evolve_n_upar = false, vpa coordinate is
                 # vpahat_s = vpa/vth_s;
                 # we have f_{s'}(vpahat_{s'}) = f_{s'}(vpahat_s * vth_s / vth_{s'});
                 # to get f_{s'}(vpahat_s), need to obtain vpahat_s grid locations
                 # in terms of the vpahat_{s'} coordinate:
                 # (vpahat_s)_j = (vpahat_{s'})_j * vth_{s'} / vth_{s}
                 new_grid = @. vpa.scratch = vpa.grid / vth_ratio
-            elseif !moments.evolve_p
-                # if evolve_ppar = false and evolve_upar = true, vpa coordinate is
+            elseif moments.evolve_n_upar && !moments.evolve_p
+                # if evolve_p = false and evolve_n_upar = true, vpa coordinate is
                 # wpa_s = vpa-upar_s;
                 # we have f_{s'}(wpa_{s'}) = f_{s'}((wpa_s + upar_s - upar_{s'};
                 # to get f_{s'}(wpa_s), need to obtain wpa_s grid locations
                 # in terms of the wpa_{s'} coordinate:
                 # (wpa_s)_j = (wpa_{s'})_j + upar_{s'} - upar_{s}
-                new_grid = @. vpa.scratch = vpa.grid + fvec_in.upar[iz,ir,is] - fvec_in.uz_neutral[iz,ir,isn]
+                new_grid = @. vpa.scratch = vpa.grid + moments.ion.upar[iz,ir,is] - moments.neutral.uz[iz,ir,isn]
             else
+                # Only evolving density, vpa coordinate is vpa.
                 new_grid = vpa.grid
             end
-            # interpolate to the new grid (passed in as vpa.scratch)
-            # and return interpolated values in vpa.scratch2
-            @views interpolate_to_grid_vpa!(vpa.scratch2, vpa.scratch, fvec_in.pdf_neutral[:,1,1,iz,ir,isn], vz, vz_spectral)
+            # interpolate to new_grid and return interpolated values in vpa.scratch2
+            @views interpolate_to_grid_vpa!(vpa.scratch2, new_grid, fvec_in.pdf_neutral[:,1,1,iz,ir,isn], vz, vz_spectral)
             ionization = collisions.reactions.ionization_frequency
             @loop_vpa ivpa begin
                 f_out[ivpa,1,iz,ir,is] +=
-                    dt*ionization*fvec_in.density_neutral[iz,ir,isn]*
-                    (vpa.scratch2[ivpa]*vth_ratio - fvec_in.pdf[ivpa,1,iz,ir,is])
+                    dt * ionization * fvec_in.density_neutral[iz,ir,isn] *
+                    vpa.scratch2[ivpa] * vth_ratio
             end
         end
     else
@@ -117,28 +117,26 @@ end
     @debug_consistency_checks r.n == size(f_neutral_out,5) || throw(BoundsError(f_neutral_out))
     @debug_consistency_checks composition.n_neutral_species == size(f_neutral_out,6) || throw(BoundsError(f_neutral_out))
 
-    if !moments.evolve_density
-        @begin_sn_r_z_vz_region()
+    @begin_sn_r_z_vz_region()
 
-        ionization = collisions.reactions.ionization_frequency
-        @loop_sn isn begin
-            # ion ionisation rate =   < f_n > n_e R_ion
-            # neutral "ionisation" (depopulation) rate =   -  f_n  n_e R_ion
-            # no gyroaverage here as 1V code
-            #NB: used quasineutrality to replace electron density n_e with ion density
-            #NEEDS GENERALISATION TO n_ion_species > 1 (missing species charge: Sum_i Z_i n_i = n_e)
-            is = isn
-            @loop_r_z_vz ir iz ivz begin
-                # apply ionization collisions to all neutral species
-                f_neutral_out[ivz,1,1,iz,ir,isn] -= dt*ionization*fvec_in.pdf_neutral[ivz,1,1,iz,ir,isn]*fvec_in.density[iz,ir,is]
-            end
+    ionization = collisions.reactions.ionization_frequency
+    @loop_sn isn begin
+        # ion ionisation rate =   < f_n > n_e R_ion
+        # neutral "ionisation" (depopulation) rate =   -  f_n  n_e R_ion
+        # no gyroaverage here as 1V code
+        #NB: used quasineutrality to replace electron density n_e with ion density
+        #NEEDS GENERALISATION TO n_ion_species > 1 (missing species charge: Sum_i Z_i n_i = n_e)
+        is = isn
+        @loop_r_z_vz ir iz ivz begin
+            # apply ionization collisions to all neutral species
+            f_neutral_out[ivz,1,1,iz,ir,isn] -= dt*ionization*fvec_in.pdf_neutral[ivz,1,1,iz,ir,isn]*fvec_in.density[iz,ir,is]
         end
     end
 end
 
 @timeit global_timer ion_ionization_collisions_3V!(
-                         f_out, f_neutral_gav_in, fvec_in, composition, vz, vr, vzeta,
-                         vpa, vperp, z, r, collisions, dt) = begin
+                         f_out, f_neutral_gav_in, fvec_in, moments, composition, vz, vr,
+                         vzeta, vpa, vperp, z, r, collisions, dt) = begin
     # This routine assumes a 3V model with:
     @debug_consistency_checks vpa.n == size(f_out,1) || throw(BoundsError(f_out))
     @debug_consistency_checks vperp.n == size(f_out,2) || throw(BoundsError(f_out))
@@ -150,6 +148,10 @@ end
     @debug_consistency_checks z.n == size(f_neutral_gav_in,3) || throw(BoundsError(f_neutral_gav_in))
     @debug_consistency_checks r.n == size(f_neutral_gav_in,4) || throw(BoundsError(f_neutral_gav_in))
     @debug_consistency_checks composition.n_neutral_species == size(f_neutral_gav_in,5) || throw(BoundsError(f_neutral_gav_in))
+
+    if moments.evolve_density || moments.evolve_n_upar || moments.evolve_p
+        error("moment-kinetic simulations not supported yet in ion_ionization_collisions_3V!()")
+    end
     
     ionization_frequency = collisions.reactions.ionization_frequency
     
@@ -171,8 +173,8 @@ end
 end
 
 @timeit global_timer neutral_ionization_collisions_3V!(
-                         f_neutral_out, fvec_in, composition, vz, vr, vzeta, vpa, vperp,
-                         z, r, collisions, dt) = begin
+                         f_neutral_out, fvec_in, moments, composition, vz, vr, vzeta, vpa,
+                         vperp, z, r, collisions, dt) = begin
     # This routine assumes a 3V model with:
     @debug_consistency_checks vz.n == size(f_neutral_out,1) || throw(BoundsError(f_neutral_out))
     @debug_consistency_checks vr.n == size(f_neutral_out,2) || throw(BoundsError(f_neutral_out))
@@ -180,6 +182,10 @@ end
     @debug_consistency_checks z.n == size(f_neutral_out,4) || throw(BoundsError(f_neutral_out))
     @debug_consistency_checks r.n == size(f_neutral_out,5) || throw(BoundsError(f_neutral_out))
     @debug_consistency_checks composition.n_neutral_species == size(f_neutral_out,6) || throw(BoundsError(f_neutral_out))
+
+    if moments.evolve_density || moments.evolve_n_upar || moments.evolve_p
+        error("moment-kinetic simulations not supported yet in neutral_ionization_collisions_3V!()")
+    end
 
     ionization_frequency = collisions.reactions.ionization_frequency
 

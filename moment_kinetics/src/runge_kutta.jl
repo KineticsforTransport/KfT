@@ -398,8 +398,8 @@ function rk_update_evolved_moments!(scratch, scratch_implicit, moments, t_params
     end
 
     # if separately evolving the parallel flow, update using RK
-    if moments.evolve_upar
-        rk_update_variable!(scratch, scratch_implicit, :upar, t_params, istage)
+    if moments.evolve_n_upar
+        rk_update_variable!(scratch, scratch_implicit, :n_upar, t_params, istage)
     end
 
     # if separately evolving the parallel pressure, update using RK;
@@ -440,8 +440,8 @@ function rk_update_evolved_moments_neutral!(scratch, scratch_implicit, moments, 
     end
 
     # if separately evolving the parallel flow, update using RK
-    if moments.evolve_upar
-        rk_update_variable!(scratch, scratch_implicit, :uz_neutral, t_params, istage;
+    if moments.evolve_n_upar
+        rk_update_variable!(scratch, scratch_implicit, :n_uz_neutral, t_params, istage;
                             neutrals=true)
     end
 
@@ -1499,8 +1499,7 @@ function adaptive_timestep_update_t_params!(t_params, CFL_limits, error_norms,
         # Could do with a better way to sort the different possible types of
         # convergence failure...
         if t_params.rk_coefs_implicit !== nothing &&
-                composition.electron_physics ∈ (kinetic_electrons,
-                                                kinetic_electrons_with_temperature_equation)
+                composition.electron_physics === kinetic_electrons
             if success == "nonlinear-solver"
                 failure_caused_by["nonlinear_solver_convergence"] += 1
             elseif success == "kinetic-electrons"

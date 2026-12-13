@@ -45,11 +45,11 @@ include("file_io.jl")
 include("geo.jl")
 include("gyroaverages.jl")
 include("collision_frequencies.jl")
+include("electron_fluid_equations.jl")
 include("velocity_moments.jl")
 include("velocity_grid_transforms.jl")
 include("boundary_conditions.jl")
 include("krook_collisions.jl")
-include("electron_fluid_equations.jl")
 include("em_fields.jl")
 include("bgk.jl")
 include("manufactured_solns.jl") # MRH Here?
@@ -329,8 +329,7 @@ parallel loop ranges, and are only used by the tests in `debug_test/`.
         @serial_region begin
             @. moments.electron.temp = 0.5 * composition.me_over_mi * moments.electron.vth^2
         end
-        if composition.electron_physics ∈ (kinetic_electrons,
-                                           kinetic_electrons_with_temperature_equation)
+        if composition.electron_physics === kinetic_electrons
             @begin_r_z_vperp_vpa_region()
             @loop_r_z_vperp_vpa ir iz ivperp ivpa begin
                 pdf.electron.pdf_before_ion_timestep[ivpa,ivperp,iz,ir] =
@@ -378,7 +377,7 @@ parallel loop ranges, and are only used by the tests in `debug_test/`.
         # setup i/o
         ascii_io, io_moments, io_dfns = setup_file_io(io_input, vz, vr, vzeta, vpa,
             vperp, z, r, composition, collisions, moments.evolve_density,
-            moments.evolve_upar, moments.evolve_p, external_source_settings,
+            moments.evolve_n_upar, moments.evolve_p, external_source_settings,
             manufactured_source_list, input_dict, restart_time_index, previous_runs_info,
             time_for_setup, t_params, nl_solver_params)
         # write initial data to ascii files

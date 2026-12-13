@@ -205,6 +205,7 @@ function mk_input(input_dict=OptionsDict("output" => OptionsDict("run_name" => "
         nwrite_dfns=-1,
         exact_output_times=false,
         type="SSPRK4",
+        adaptive=true, # Default to using adaptive timestepping if the 'type' supports it.
         split_operators=false,
         add_random_noise=-1.0,
         random_noise_seed=-1,
@@ -213,7 +214,7 @@ function mk_input(input_dict=OptionsDict("output" => OptionsDict("run_name" => "
         converged_residual_value=-1.0,
         rtol=1.0e-5,
         atol=1.0e-12,
-        atol_upar=-1.0,
+        atol_n_upar=-1.0,
         step_update_prefactor=0.9,
         max_increase_factor=1.05,
         max_increase_factor_near_last_fail=Inf,
@@ -221,8 +222,7 @@ function mk_input(input_dict=OptionsDict("output" => OptionsDict("run_name" => "
         minimum_dt=0.0,
         maximum_dt=Inf,
         implicit_braginskii_conduction=true,
-        kinetic_electron_solver=(composition.electron_physics ∈ (kinetic_electrons,
-                                                                 kinetic_electrons_with_temperature_equation)
+        kinetic_electron_solver=(composition.electron_physics === kinetic_electrons
                                  ? implicit_p_implicit_pseudotimestep : null_kinetic_electrons),
         kinetic_electron_preconditioner="default",
         kinetic_ion_solver=full_explicit_ion_advance,
@@ -241,8 +241,8 @@ function mk_input(input_dict=OptionsDict("output" => OptionsDict("run_name" => "
     elseif timestepping_section["nwrite_dfns"] > timestepping_section["nstep"]
         timestepping_section["nwrite_dfns"] = timestepping_section["nstep"]
     end
-    if timestepping_section["atol_upar"] < 0.0
-        timestepping_section["atol_upar"] = 1.0e-2 * timestepping_section["rtol"]
+    if timestepping_section["atol_n_upar"] < 0.0
+        timestepping_section["atol_n_upar"] = 1.0e-2 * timestepping_section["rtol"]
     end
 
     # parameters related to electron time stepping
@@ -254,6 +254,7 @@ function mk_input(input_dict=OptionsDict("output" => OptionsDict("run_name" => "
         nwrite=-1,
         nwrite_dfns=-1,
         type=timestepping_section["type"],
+        adaptive=true, # Default to using adaptive timestepping if the 'type' supports it.
         split_operators=false,
         converged_residual_value=1.0e-3,
         rtol=timestepping_section["rtol"],
@@ -294,7 +295,7 @@ function mk_input(input_dict=OptionsDict("output" => OptionsDict("run_name" => "
     # do not want to add a value to the `input_dict`. We also add a few dummy inputs that
     # are not actually used for electrons.
     electron_timestepping_section = copy(electron_timestepping_section)
-    electron_timestepping_section["atol_upar"] = NaN
+    electron_timestepping_section["atol_n_upar"] = NaN
     electron_timestepping_section["steady_state_residual"] = true
     electron_timestepping_section["print_nT_live"] = false
     if !(0.0 < electron_timestepping_section["step_update_prefactor"] < 1.0)

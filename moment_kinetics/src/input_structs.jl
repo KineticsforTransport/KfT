@@ -103,7 +103,7 @@ struct time_info{T_varsf, T_varsi, T_caused_by, Terrorsum <: Real, T_debug_outpu
     low_storage::Bool
     rtol::mk_float
     atol::mk_float
-    atol_upar::mk_float
+    atol_n_upar::mk_float
     step_update_prefactor::mk_float
     max_increase_factor::mk_float
     max_increase_factor_near_last_fail::mk_float
@@ -189,14 +189,12 @@ end
     boltzmann_electron_response_with_simple_sheath 
     braginskii_fluid
     kinetic_electrons
-    kinetic_electrons_with_temperature_equation
 end
 export electron_physics_type
 export boltzmann_electron_response
 export boltzmann_electron_response_with_simple_sheath
 export braginskii_fluid
 export kinetic_electrons
-export kinetic_electrons_with_temperature_equation
 
 @enum ion_physics_type begin
     gyrokinetic_ions
