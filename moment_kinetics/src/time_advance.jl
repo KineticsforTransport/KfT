@@ -1440,6 +1440,15 @@ function _setup_time_advance_internal!(pdf, fields, vz, vr, vzeta, vpa, vperp, z
             scratch[t_params.n_rk_stages+1].n_uz_neutral[iz,ir,isn] = moments.neutral.n_uz[iz,ir,isn]
             scratch[t_params.n_rk_stages+1].p_neutral[iz,ir,isn] = moments.neutral.p[iz,ir,isn]
         end
+    else
+        update_moments!(moments, pdf.ion.norm, gyroavs, vpa, vperp, z, r, composition,
+                        r_spectral, geometry, scratch_dummy, z_advect, collisions)
+        calculate_electron_moments!(nothing, pdf, moments, composition, collisions, r, z,
+                                    vperp, vpa)
+        if n_neutral_species > 0
+            update_moments_neutral!(moments, pdf.neutral.norm, vz, vr, vzeta, z, r,
+                                    composition)
+        end
     end
 
     # calculate the electron-ion parallel friction force
