@@ -8,7 +8,7 @@ using moment_kinetics.interpolation:
     interpolate_to_grid_1d, fill_1d_interpolation_matrix!, interpolate_to_grid_z,
     interpolate_to_grid_vpa, interpolate_symmetric!, fill_interpolate_symmetric_matrix!
 
-using MPI
+using moment_kinetics.MPI
 
 # periodic test function
 # returns an array whose shape is the outer product of the 2nd, 3rd, ... arguments

@@ -11,7 +11,7 @@ using moment_kinetics.nonlinear_solvers
 using moment_kinetics.nonlinear_solvers: distributed_norm, distributed_dot
 using moment_kinetics.type_definitions: mk_float, mk_int
 
-using MPI
+using moment_kinetics.MPI
 using LinearAlgebra
 using SparseArrays
 

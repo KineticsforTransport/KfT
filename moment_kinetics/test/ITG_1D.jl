@@ -21,7 +21,7 @@ module ITG_1D
 include("setup.jl")
 
 using Base.Filesystem: tempname
-using MPI
+using moment_kinetics.MPI
 
 using moment_kinetics.interpolation: interpolate_to_grid_z
 using moment_kinetics.load_data: get_run_info_no_setup, close_run_info,
@@ -173,6 +173,7 @@ function run_test(test_input, expected_phi, growth_rate; rtol=5.e-6, atol=1.e-15
         # run simulation
         run_moment_kinetics(input)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 
     if global_rank[] == 0
         quietoutput() do
@@ -207,6 +208,7 @@ function run_test(test_input, expected_phi, growth_rate; rtol=5.e-6, atol=1.e-15
         @test isapprox(γ, growth_rate, rtol=rtol, atol=atol)
 
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 end
 
 function runtests()

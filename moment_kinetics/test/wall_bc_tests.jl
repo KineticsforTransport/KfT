@@ -6,7 +6,7 @@ module WallBC
 include("setup.jl")
 
 using Base.Filesystem: tempname
-using MPI
+using moment_kinetics.MPI
 
 using moment_kinetics.coordinates: define_coordinate
 using moment_kinetics.interpolation: interpolate_to_grid_z
@@ -167,6 +167,7 @@ function run_test(test_input, expected_phi, tolerance; args...)
         # run simulation
         run_moment_kinetics(input)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 
     if global_rank[] == 0
         quietoutput() do
@@ -213,6 +214,7 @@ function run_test(test_input, expected_phi, tolerance; args...)
             @test isapprox(phi_interp, cross_compare_phi, rtol=tolerance, atol=1.e-15)
         end
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 end
 
 function runtests()

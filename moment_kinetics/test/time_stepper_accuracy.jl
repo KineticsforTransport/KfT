@@ -5,6 +5,7 @@ include("setup.jl")
 using moment_kinetics.load_data: get_run_info_no_setup, close_run_info, get_variable
 
 using moment_kinetics.StatsBase: mean
+using moment_kinetics.MPI
 using Test: @test_broken
 
 sound_wave = OptionsDict("composition" => OptionsDict("n_ion_species" => 1,
@@ -304,6 +305,7 @@ function get_accuracy(input_dict, restart=false)
     quietoutput() do
         run_moment_kinetics(input_dict; restart)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 
     if global_rank[] == 0
         run_info = get_run_info_no_setup(output_dirs...)
@@ -329,6 +331,7 @@ function get_accuracy(input_dict, restart=false)
         error_max = nothing
         accuracy_order_max = nothing
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 
     return error_rms, error_max, accuracy_order_rms, accuracy_order_max
 end
@@ -359,6 +362,7 @@ function test_accuracy(input_dict, setup_input1=nothing, setup_input2=nothing;
         end
 
         restart = joinpath(test_output_directory, setup_name, setup_name * ".dfns.h5")
+        MPI.Barrier(MPI.COMM_WORLD)
     end
 
     if setup_input2 !== nothing
@@ -371,6 +375,7 @@ function test_accuracy(input_dict, setup_input1=nothing, setup_input2=nothing;
         end
 
         restart = joinpath(test_output_directory, setup_name, setup_name * ".dfns.h5")
+        MPI.Barrier(MPI.COMM_WORLD)
     end
 
     if !imex

@@ -7,7 +7,7 @@ module BraginskiiElectronsIMEX
 include("setup.jl")
 
 using Base.Filesystem: tempname
-using MPI
+using moment_kinetics.MPI
 
 using moment_kinetics.interpolation: interpolate_to_grid_z
 using moment_kinetics.load_data: get_run_info_no_setup, close_run_info, get_variable
@@ -141,6 +141,7 @@ function run_test(test_input, expected_p, expected_q, expected_vt; rtol=1.e-6,
         # run simulation
         run_moment_kinetics(input)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 
     if global_rank[] == 0
         quietoutput() do
@@ -189,6 +190,7 @@ function run_test(test_input, expected_p, expected_q, expected_vt; rtol=1.e-6,
             @test elementwise_isapprox(actual_vt, expected_vt, rtol=rtol, atol=0.0)
         end
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 end
 
 function runtests()

@@ -4,7 +4,7 @@ include("setup.jl")
 
 export gyroaverage_test
 
-using MPI
+using moment_kinetics.MPI
 using SpecialFunctions: besselj0
 
 import moment_kinetics
