@@ -1021,7 +1021,7 @@ function cheb_derivative_matrix_elementwise!(D::Array{Float64,2},n::Int64)
     
     # define Gauss-Lobatto Chebyshev points in reversed order x_j = { -1, ... , 1}
     # consistent with use in elements of the grid
-    x = Array{Float64,1}(undef,n)
+    x = allocate_float(n)
     for j in 1:n
         x[j] = cospi((n-j)/(n-1))
     end
@@ -1099,8 +1099,8 @@ end
  Chebyshev-Lobatto grid, if desired.
  """
 function cheb_derivative_matrix_elementwise_radau_by_FFT!(D::Array{Float64,2}, coord, f, df, fext, forward)
-    ff_buffer = Array{Float64,1}(undef,coord.ngrid)
-    df_buffer = Array{Float64,1}(undef,coord.ngrid)
+    ff_buffer = allocate_float(coord.ngrid)
+    df_buffer = allocate_float(coord.ngrid)
     # use response matrix approach to calculate derivative matrix D 
     for j in 1:coord.ngrid 
         ff_buffer .= 0.0 
@@ -1118,8 +1118,8 @@ function cheb_derivative_matrix_elementwise_radau_by_FFT!(D::Array{Float64,2}, c
 end
 
 function cheb_lower_endpoint_derivative_vector_elementwise_radau_by_FFT!(D::Array{Float64,1}, coord, f, df, fext, forward)
-    ff_buffer = Array{Float64,1}(undef,coord.ngrid)
-    df_buffer = Array{Float64,1}(undef,coord.ngrid)
+    ff_buffer = allocate_float(coord.ngrid)
+    df_buffer = allocate_float(coord.ngrid)
     # use response matrix approach to calculate derivative vector D 
     for j in 1:coord.ngrid 
         ff_buffer .= 0.0 

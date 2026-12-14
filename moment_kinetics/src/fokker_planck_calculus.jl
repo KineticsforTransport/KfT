@@ -466,8 +466,10 @@ function setup_basic_quadratures(vpa,vperp;print_to_screen=true)
     nlaguerre = nquad
     x_laguerre, w_laguerre = gausslaguerre(nlaguerre)
 
-    x_vpa, w_vpa = Array{mk_float,1}(undef,4*nquad), Array{mk_float,1}(undef,4*nquad)
-    x_vperp, w_vperp = Array{mk_float,1}(undef,4*nquad), Array{mk_float,1}(undef,4*nquad)
+    x_vpa = allocate_float(4 * nquad)
+    w_vpa = allocate_float(4 * nquad)
+    x_vperp = allocate_float(4 * nquad)
+    w_vperp = allocate_float(4 * nquad)
 
     return x_vpa, w_vpa, x_vperp, w_vperp, x_legendre, w_legendre, x_laguerre, w_laguerre
 end
@@ -2001,9 +2003,9 @@ the maximum value of the error. Calls `test_boundary_data()`.
 function test_rosenbluth_potential_boundary_data(rpbd::rosenbluth_potential_boundary_data,
     rpbd_exact::rosenbluth_potential_boundary_data,vpa,vperp;print_to_screen=true)
 
-    error_buffer_vpa = Array{mk_float,1}(undef,vpa.n)
-    error_buffer_vperp_1 = Array{mk_float,1}(undef,vperp.n)
-    error_buffer_vperp_2 = Array{mk_float,1}(undef,vperp.n)
+    error_buffer_vpa = allocate_float(vpa)
+    error_buffer_vperp_1 = allocate_float(vperp)
+    error_buffer_vperp_2 = allocate_float(vperp)
     max_H_err = test_boundary_data(rpbd.H_data,rpbd_exact.H_data,"H",vpa,vperp,error_buffer_vpa,error_buffer_vperp_1,error_buffer_vperp_2,print_to_screen)
     max_dHdvpa_err = test_boundary_data(rpbd.dHdvpa_data,rpbd_exact.dHdvpa_data,"dHdvpa",vpa,vperp,error_buffer_vpa,error_buffer_vperp_1,error_buffer_vperp_2,print_to_screen)
     max_dHdvperp_err = test_boundary_data(rpbd.dHdvperp_data,rpbd_exact.dHdvperp_data,"dHdvperp",vpa,vperp,error_buffer_vpa,error_buffer_vperp_1,error_buffer_vperp_2,print_to_screen)
@@ -2152,51 +2154,51 @@ function assemble_matrix_operators_dirichlet_bc(vpa,vperp,vpa_spectral,vperp_spe
     nc_global = vpa.n*vperp.n
     # Assemble a 2D mass matrix in the global compound coordinate
     nc_global = vpa.n*vperp.n
-    MM2D = Array{mk_float,2}(undef,nc_global,nc_global)
+    MM2D = allocate_float(nc_global, nc_global)
     MM2D .= 0.0
-    KKpar2D = Array{mk_float,2}(undef,nc_global,nc_global)
+    KKpar2D = allocate_float(nc_global, nc_global)
     KKpar2D .= 0.0
-    KKperp2D = Array{mk_float,2}(undef,nc_global,nc_global)
+    KKperp2D = allocate_float(nc_global, nc_global)
     KKperp2D .= 0.0
-    KPperp2D = Array{mk_float,2}(undef,nc_global,nc_global)
+    KPperp2D = allocate_float(nc_global, nc_global)
     KPperp2D .= 0.0
-    KKpar2D_with_BC_terms = Array{mk_float,2}(undef,nc_global,nc_global)
+    KKpar2D_with_BC_terms = allocate_float(nc_global, nc_global)
     KKpar2D_with_BC_terms .= 0.0
-    KKperp2D_with_BC_terms = Array{mk_float,2}(undef,nc_global,nc_global)
+    KKperp2D_with_BC_terms = allocate_float(nc_global, nc_global)
     KKperp2D_with_BC_terms .= 0.0
-    PUperp2D = Array{mk_float,2}(undef,nc_global,nc_global)
+    PUperp2D = allocate_float(nc_global, nc_global)
     PUperp2D .= 0.0
-    PPparPUperp2D = Array{mk_float,2}(undef,nc_global,nc_global)
+    PPparPUperp2D = allocate_float(nc_global, nc_global)
     PPparPUperp2D .= 0.0
-    PPpar2D = Array{mk_float,2}(undef,nc_global,nc_global)
+    PPpar2D = allocate_float(nc_global, nc_global)
     PPpar2D .= 0.0
-    MMparMNperp2D = Array{mk_float,2}(undef,nc_global,nc_global)
+    MMparMNperp2D = allocate_float(nc_global, nc_global)
     MMparMNperp2D .= 0.0
     # Laplacian matrix
-    LP2D = Array{mk_float,2}(undef,nc_global,nc_global)
+    LP2D = allocate_float(nc_global, nc_global)
     LP2D .= 0.0
     # Modified Laplacian matrix
-    LV2D = Array{mk_float,2}(undef,nc_global,nc_global)
+    LV2D = allocate_float(nc_global, nc_global)
     LV2D .= 0.0
     # Modified Laplacian matrix
-    LB2D = Array{mk_float,2}(undef,nc_global,nc_global)
+    LB2D = allocate_float(nc_global, nc_global)
     LB2D .= 0.0
 
     #print_matrix(MM2D,"MM2D",nc_global,nc_global)
     # local dummy arrays
-    MMpar = Array{mk_float,2}(undef,vpa.ngrid,vpa.ngrid)
-    MMperp = Array{mk_float,2}(undef,vperp.ngrid,vperp.ngrid)
-    MNperp = Array{mk_float,2}(undef,vperp.ngrid,vperp.ngrid)
-    MRperp = Array{mk_float,2}(undef,vperp.ngrid,vperp.ngrid)
-    KKpar = Array{mk_float,2}(undef,vpa.ngrid,vpa.ngrid)
-    KKperp = Array{mk_float,2}(undef,vperp.ngrid,vperp.ngrid)
-    KKpar_with_BC_terms = Array{mk_float,2}(undef,vpa.ngrid,vpa.ngrid)
-    KKperp_with_BC_terms = Array{mk_float,2}(undef,vperp.ngrid,vperp.ngrid)
-    KJperp = Array{mk_float,2}(undef,vperp.ngrid,vperp.ngrid)
-    LLperp = Array{mk_float,2}(undef,vperp.ngrid,vperp.ngrid)
-    PPperp = Array{mk_float,2}(undef,vperp.ngrid,vperp.ngrid)
-    PUperp = Array{mk_float,2}(undef,vperp.ngrid,vperp.ngrid)
-    PPpar = Array{mk_float,2}(undef,vpa.ngrid,vpa.ngrid)
+    MMpar = allocate_float(vpa.ngrid, vpa.ngrid)
+    MMperp = allocate_float(vperp.ngrid, vperp.ngrid)
+    MNperp = allocate_float(vperp.ngrid, vperp.ngrid)
+    MRperp = allocate_float(vperp.ngrid, vperp.ngrid)
+    KKpar = allocate_float(vpa.ngrid, vpa.ngrid)
+    KKperp = allocate_float(vperp.ngrid, vperp.ngrid)
+    KKpar_with_BC_terms = allocate_float(vpa.ngrid, vpa.ngrid)
+    KKperp_with_BC_terms = allocate_float(vperp.ngrid, vperp.ngrid)
+    KJperp = allocate_float(vperp.ngrid, vperp.ngrid)
+    LLperp = allocate_float(vperp.ngrid, vperp.ngrid)
+    PPperp = allocate_float(vperp.ngrid, vperp.ngrid)
+    PUperp = allocate_float(vperp.ngrid, vperp.ngrid)
+    PPpar = allocate_float(vpa.ngrid, vpa.ngrid)
 
     impose_BC_at_zero_vperp = false
     @serial_region begin
@@ -2410,19 +2412,19 @@ function assemble_matrix_operators_dirichlet_bc_sparse(vpa,vperp,vpa_spectral,vp
     LB2D = allocate_sparse_matrix_constructor(nsparse)
 
     # local dummy arrays
-    MMpar = Array{mk_float,2}(undef,ngrid_vpa,ngrid_vpa)
-    MMperp = Array{mk_float,2}(undef,ngrid_vperp,ngrid_vperp)
-    MNperp = Array{mk_float,2}(undef,ngrid_vperp,ngrid_vperp)
-    MRperp = Array{mk_float,2}(undef,ngrid_vperp,ngrid_vperp)
-    KKpar = Array{mk_float,2}(undef,ngrid_vpa,ngrid_vpa)
-    KKpar_with_BC_terms = Array{mk_float,2}(undef,ngrid_vpa,ngrid_vpa)
-    KKperp = Array{mk_float,2}(undef,ngrid_vperp,ngrid_vperp)
-    KKperp_with_BC_terms = Array{mk_float,2}(undef,ngrid_vperp,ngrid_vperp)
-    KJperp = Array{mk_float,2}(undef,ngrid_vperp,ngrid_vperp)
-    LLperp = Array{mk_float,2}(undef,ngrid_vperp,ngrid_vperp)
-    PPperp = Array{mk_float,2}(undef,ngrid_vperp,ngrid_vperp)
-    PUperp = Array{mk_float,2}(undef,ngrid_vperp,ngrid_vperp)
-    PPpar = Array{mk_float,2}(undef,ngrid_vpa,ngrid_vpa)
+    MMpar = allocate_float(ngrid_vpa, ngrid_vpa)
+    MMperp = allocate_float(ngrid_vperp, ngrid_vperp)
+    MNperp = allocate_float(ngrid_vperp, ngrid_vperp)
+    MRperp = allocate_float(ngrid_vperp, ngrid_vperp)
+    KKpar = allocate_float(ngrid_vpa, ngrid_vpa)
+    KKpar_with_BC_terms = allocate_float(ngrid_vpa, ngrid_vpa)
+    KKperp = allocate_float(ngrid_vperp, ngrid_vperp)
+    KKperp_with_BC_terms = allocate_float(ngrid_vperp, ngrid_vperp)
+    KJperp = allocate_float(ngrid_vperp, ngrid_vperp)
+    LLperp = allocate_float(ngrid_vperp, ngrid_vperp)
+    PPperp = allocate_float(ngrid_vperp, ngrid_vperp)
+    PUperp = allocate_float(ngrid_vperp, ngrid_vperp)
+    PPpar = allocate_float(ngrid_vpa, ngrid_vpa)
 
     impose_BC_at_zero_vperp = false
     @serial_region begin
@@ -3159,18 +3161,18 @@ Calls `get_QQ_local!()` from `gauss_legendre`. Definitions of these
 nonlinear stiffness matrices can be found in the docs for `get_QQ_local!()`.
 """
 function calculate_YY_arrays(vpa,vperp,vpa_spectral,vperp_spectral)
-    YY0perp = Array{mk_float,4}(undef,vperp.ngrid,vperp.ngrid,vperp.ngrid,vperp.nelement_local)
-    YY1perp = Array{mk_float,4}(undef,vperp.ngrid,vperp.ngrid,vperp.ngrid,vperp.nelement_local)
-    YY2perp = Array{mk_float,4}(undef,vperp.ngrid,vperp.ngrid,vperp.ngrid,vperp.nelement_local)
-    YY3perp = Array{mk_float,4}(undef,vperp.ngrid,vperp.ngrid,vperp.ngrid,vperp.nelement_local)
-    YY0par = Array{mk_float,4}(undef,vpa.ngrid,vpa.ngrid,vpa.ngrid,vpa.nelement_local)
-    YY1par = Array{mk_float,4}(undef,vpa.ngrid,vpa.ngrid,vpa.ngrid,vpa.nelement_local)
-    YY2par = Array{mk_float,4}(undef,vpa.ngrid,vpa.ngrid,vpa.ngrid,vpa.nelement_local)
-    YY3par = Array{mk_float,4}(undef,vpa.ngrid,vpa.ngrid,vpa.ngrid,vpa.nelement_local)
-    MMpar = Array{mk_float,3}(undef,vpa.ngrid,vpa.ngrid,vpa.nelement_local)
-    MMperp = Array{mk_float,3}(undef,vperp.ngrid,vperp.ngrid,vperp.nelement_local)
-    PPpar = Array{mk_float,3}(undef,vpa.ngrid,vpa.ngrid,vpa.nelement_local)
-    PPperp = Array{mk_float,3}(undef,vperp.ngrid,vperp.ngrid,vperp.nelement_local)
+    YY0perp = allocate_float(vperp.ngrid, vperp.ngrid, vperp.ngrid, vperp.nelement_local)
+    YY1perp = allocate_float(vperp.ngrid, vperp.ngrid, vperp.ngrid, vperp.nelement_local)
+    YY2perp = allocate_float(vperp.ngrid, vperp.ngrid, vperp.ngrid, vperp.nelement_local)
+    YY3perp = allocate_float(vperp.ngrid, vperp.ngrid, vperp.ngrid, vperp.nelement_local)
+    YY0par = allocate_float(vpa.ngrid, vpa.ngrid, vpa.ngrid, vpa.nelement_local)
+    YY1par = allocate_float(vpa.ngrid, vpa.ngrid, vpa.ngrid, vpa.nelement_local)
+    YY2par = allocate_float(vpa.ngrid, vpa.ngrid, vpa.ngrid, vpa.nelement_local)
+    YY3par = allocate_float(vpa.ngrid, vpa.ngrid, vpa.ngrid, vpa.nelement_local)
+    MMpar = allocate_float(vpa.ngrid, vpa.ngrid, vpa.nelement_local)
+    MMperp = allocate_float(vperp.ngrid, vperp.ngrid, vperp.nelement_local)
+    PPpar = allocate_float(vpa.ngrid, vpa.ngrid, vpa.nelement_local)
+    PPperp = allocate_float(vperp.ngrid, vperp.ngrid, vperp.nelement_local)
 
     for ielement_vperp in 1:vperp.nelement_local
         @views get_QQ_local!(YY0perp[:,:,:,ielement_vperp],ielement_vperp,vperp_spectral.lobatto,vperp_spectral.radau,vperp,"YY0")
