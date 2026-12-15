@@ -6,6 +6,7 @@ module HarrisonThompson
 include("setup.jl")
 
 using Base.Filesystem: tempname
+using moment_kinetics.MPI
 using SpecialFunctions: dawson
 
 using moment_kinetics.load_data: open_readonly_output_file
@@ -185,6 +186,7 @@ function run_test(test_input, analytic_atol, expected_phi, regression_atol; args
         # run simulation
         run_moment_kinetics(input)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 
     if global_rank[] == 0
         quietoutput() do
@@ -230,6 +232,7 @@ function run_test(test_input, analytic_atol, expected_phi, regression_atol; args
                                        atol=regression_atol)
         end
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 end
 
 function runtests()

@@ -6,7 +6,7 @@ using moment_kinetics.coordinates: define_coordinate
 using moment_kinetics.velocity_moments: get_density, get_upar, get_ppar, get_p
 using moment_kinetics.array_allocation: allocate_float
 
-using MPI
+using moment_kinetics.MPI
 
 function runtests()
     @testset "velocity integral tests" verbose=use_verbose begin

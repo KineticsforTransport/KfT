@@ -5,6 +5,7 @@ module RestartInterpolationTests
 include("setup.jl")
 
 using Base.Filesystem: tempname
+using moment_kinetics.MPI
 
 using moment_kinetics.communication
 using moment_kinetics.file_io: io_has_parallel
@@ -131,6 +132,7 @@ function run_test(test_input, base, message, rtol, atol; tol_3V, args...)
         end
         run_moment_kinetics(input; restart=restart_filename)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 
     phi = nothing
     n_ion = nothing
@@ -316,6 +318,9 @@ function run_test(test_input, base, message, rtol, atol; tol_3V, args...)
                            rtol=rtol)
         end
     end
+
+    MPI.Barrier(MPI.COMM_WORLD)
+    return nothing
 end
 
 

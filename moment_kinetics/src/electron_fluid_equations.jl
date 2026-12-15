@@ -108,12 +108,25 @@ end
                                                        vpa) = begin
     @begin_r_anyzv_region()
 
-    if length(scratch.pdf_electron) > 0
+    if scratch !== nothing && length(scratch.pdf_electron) > 0
         pdf_electron = scratch.pdf_electron
     elseif isa(pdf.electron, electron_pdf_substruct)
         pdf_electron = pdf.electron.norm
     else
         pdf_electron = nothing
+    end
+    if scratch === nothing
+        electron_density = moments.electron.dens
+        electron_n_upar = moments.electron.n_upar
+        electron_p = moments.electron.p
+        ion_density = moments.ion.dens
+        ion_n_upar = moments.ion.n_upar
+    else
+        electron_density = scratch.electron_density
+        electron_n_upar = scratch.electron_n_upar
+        electron_p = scratch.electron_p
+        ion_density = scratch.density
+        ion_n_upar = scratch.n_upar
     end
 
     @loop_r ir begin
@@ -122,21 +135,19 @@ end
         else
             this_pdf = @view pdf_electron[:,:,:,ir]
         end
-        @views calculate_electron_moments_no_r!(this_pdf, scratch.electron_density[:,ir],
-                                                scratch.electron_n_upar[:,ir],
-                                                scratch.electron_p[:,ir],
-                                                scratch.density[:,ir,:],
-                                                scratch.n_upar[:,ir,:], moments,
-                                                composition, collisions, r, z, vperp, vpa,
-                                                ir)
+        @views calculate_electron_moments_no_r!(this_pdf, electron_density[:,ir],
+                                                electron_n_upar[:,ir], electron_p[:,ir],
+                                                ion_density[:,ir,:], ion_n_upar[:,ir,:],
+                                                moments, composition, collisions, r, z,
+                                                vperp, vpa, ir)
     end
 
     # The anyzv loop over r above skips points in r that are duplicated (i.e. one of the
     # copies of the element boundary points at sub-domain or periodic boundaries). Now
     # fill in the duplicate points.
-    halo_swap!(r, z, scratch.electron_density, scratch.electron_n_upar,
-               moments.electron.upar, scratch.electron_p, moments.electron.vth,
-               moments.electron.temp, moments.electron.ppar, moments.electron.qpar)
+    halo_swap!(r, z, electron_density, electron_n_upar, moments.electron.upar, electron_p,
+               moments.electron.vth, moments.electron.temp, moments.electron.ppar,
+               moments.electron.qpar)
 
     return nothing
 end

@@ -12,6 +12,7 @@ using moment_kinetics.load_data: get_run_info_no_setup, close_run_info,
 using moment_kinetics.looping
 
 using moment_kinetics.Glob
+using moment_kinetics.MPI
 
 # Input for Boltzmann electron part of run
 boltzmann_input = OptionsDict(
@@ -191,6 +192,7 @@ function run_test()
             # run kinetic electron simulation
             run_moment_kinetics(this_test_input; restart=restart_from_file)
         end
+        MPI.Barrier(MPI.COMM_WORLD)
 
         if global_rank[] == 0
             # Load and analyse output
@@ -305,6 +307,7 @@ function run_test()
                 end
             end
         end
+        MPI.Barrier(MPI.COMM_WORLD)
     end
 
     # Test explicit electron solves - separate loop for different expected results due to
@@ -325,6 +328,7 @@ function run_test()
             # run kinetic electron simulation
             run_moment_kinetics(this_kinetic_input; restart=restart_from_file)
         end
+        MPI.Barrier(MPI.COMM_WORLD)
 
         if global_rank[] == 0
             # Load and analyse output
@@ -425,6 +429,7 @@ function run_test()
                 @test elementwise_isapprox(vthe, expected_vthe, rtol=tol, atol=0.0)
             end
         end
+        MPI.Barrier(MPI.COMM_WORLD)
     end
 
     if global_rank[] == 0

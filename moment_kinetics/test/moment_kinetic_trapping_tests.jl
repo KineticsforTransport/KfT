@@ -5,7 +5,7 @@ module moment_kinetic_trapping_tests
 include("setup.jl")
 
 using Base.Filesystem: tempname
-using MPI
+using moment_kinetics.MPI
 
 using moment_kinetics.interpolation: interpolate_to_grid_z
 using moment_kinetics.load_data: get_run_info_no_setup, close_run_info,
@@ -188,6 +188,7 @@ function run_test(test_input, expected_phi; rtol=0.0, atol=4.e-11, args...)
         # run simulation
         run_moment_kinetics(input)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 
     if global_rank[] == 0
         quietoutput() do
@@ -217,6 +218,7 @@ function run_test(test_input, expected_phi; rtol=0.0, atol=4.e-11, args...)
             @test isapprox(actual_phi, expected_phi, rtol=rtol, atol=atol)
         end
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 end
 
 function runtests()

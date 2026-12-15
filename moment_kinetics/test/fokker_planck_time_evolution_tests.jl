@@ -4,7 +4,7 @@ include("setup.jl")
 export print_output_data_for_test_update
 
 using Base.Filesystem: tempname
-using MPI
+using moment_kinetics.MPI
 using Printf
 using moment_kinetics.load_data: open_readonly_output_file, load_coordinate_data,
                                  load_species_data, load_fields_data,
@@ -307,6 +307,7 @@ function run_test(test_input, expected, atol, final_atol; interp_to_expected=tru
         # run simulation
         run_moment_kinetics(input)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 
     phi = nothing
     n_ion = nothing
@@ -504,6 +505,7 @@ function run_test(test_input, expected, atol, final_atol; interp_to_expected=tru
             test_values(it)
         end
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 end
 
 

@@ -5,6 +5,7 @@ module KrookCollisionsTests
 include("setup.jl")
 
 using Base.Filesystem: tempname
+using moment_kinetics.MPI
 
 using moment_kinetics.load_data: open_readonly_output_file, load_coordinate_data,
                                  load_species_data, load_fields_data,
@@ -191,6 +192,7 @@ function run_test(test_input, rtol, atol; args...)
         # run simulation
         run_moment_kinetics(input)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 
     phi = nothing
     n_ion = nothing
@@ -406,6 +408,7 @@ function run_test(test_input, rtol, atol; args...)
         # Test final values
         test_values(2)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 end
 
 

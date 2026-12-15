@@ -3,6 +3,7 @@ module SoundWaveTests
 include("setup.jl")
 
 using Base.Filesystem: tempname
+using moment_kinetics.MPI
 #using Plots: plot, plot!, gui
 
 using moment_kinetics.array_allocation: allocate_float
@@ -179,6 +180,7 @@ function run_test(test_input, analytic_frequency, analytic_growth_rate,
         # run simulation
         run_moment_kinetics(input)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 
     if global_rank[] == 0
         quietoutput() do
@@ -249,6 +251,7 @@ function run_test(test_input, analytic_frequency, analytic_growth_rate,
             @test isapprox(phi[regression_range,end], regression_phi, rtol=regression_rtol)
         end
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 end
 
 

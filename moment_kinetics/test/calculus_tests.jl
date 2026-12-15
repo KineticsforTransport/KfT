@@ -6,7 +6,7 @@ using moment_kinetics.coordinates: define_test_coordinate
 using moment_kinetics.calculus: derivative!, second_derivative!, integral
 using moment_kinetics.calculus: laplacian_derivative!, indefinite_integral!
 
-using MPI
+using moment_kinetics.MPI
 using Random
 using LinearAlgebra: mul!, ldiv!
 # To update one of the long list of tolerances, uncomment the line below

@@ -3,6 +3,7 @@ module NumericalDissipationTests
 include("setup.jl")
 
 using Base.Filesystem: tempname
+using moment_kinetics.MPI
 
 using moment_kinetics.interpolation: interpolate_to_grid_z, interpolate_to_grid_vpa
 using moment_kinetics.load_data: get_run_info_no_setup, close_run_info,
@@ -244,6 +245,7 @@ function run_test(test_input, expected, rtol, atol, upar_rtol=nothing; args...)
         # run simulation
         run_moment_kinetics(input)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 
     phi = nothing
     n_ion = nothing
@@ -518,6 +520,7 @@ function run_test(test_input, expected, rtol, atol, upar_rtol=nothing; args...)
         # Test final values
         test_values(2)
     end
+    MPI.Barrier(MPI.COMM_WORLD)
 end
 
 

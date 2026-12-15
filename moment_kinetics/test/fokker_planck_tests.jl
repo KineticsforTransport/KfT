@@ -5,7 +5,7 @@ include("setup.jl")
 export backward_Euler_linearised_collisions_test
 export backward_Euler_fokker_planck_self_collisions_test
 
-using MPI
+using moment_kinetics.MPI
 using LinearAlgebra: mul!, ldiv!
 using moment_kinetics.communication
 using moment_kinetics.looping

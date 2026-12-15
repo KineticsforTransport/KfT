@@ -23,7 +23,7 @@ using moment_kinetics.type_definitions: OptionsDict
 using moment_kinetics.utils: recursive_merge
 
 using moment_kinetics.BlockBandedMatrices
-using MPI
+using moment_kinetics.MPI
 
 const use_verbose = get_options()["verbose"]
 const force_optional_dependencies = get_options()["force-optional-dependencies"]
