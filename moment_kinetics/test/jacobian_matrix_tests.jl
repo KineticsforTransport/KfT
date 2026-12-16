@@ -1112,6 +1112,11 @@ function test_get_p_term(test_input::AbstractDict, label::String, get_term::Func
     this_test_input["output"]["run_name"] *= "_$counter"
     println("        - $label")
 
+    if this_test_input["timestepping"]["kinetic_electron_preconditioner"] == "static_condensation"
+        # static_condensation preconditioner does not support distributed-MPI parallelism
+        # yet. This workaround should be removed once it does.
+        pop!(this_test_input["z"], "nelement_local", 1)
+    end
     if occursin("lu", this_test_input["timestepping"]["kinetic_electron_preconditioner"])
         # lu preconditioners do not support distributed-MPI parallelism.
         pop!(this_test_input["z"], "nelement_local", 1)
@@ -1696,6 +1701,11 @@ function test_electron_kinetic_equation(test_input, counter::mk_int;
         this_test_input["output"]["run_name"] *= "_$(counter)_$(counter2+=1)"
         this_test_input["z"]["bc"] = bc
 
+        if this_test_input["timestepping"]["kinetic_electron_preconditioner"] == "static_condensation"
+            # static_condensation preconditioner does not support distributed-MPI parallelism
+            # yet. This workaround should be removed once it does.
+            pop!(this_test_input["z"], "nelement_local", 1)
+        end
         if occursin("lu", this_test_input["timestepping"]["kinetic_electron_preconditioner"])
             # lu preconditioners do not support distributed-MPI parallelism.
             pop!(this_test_input["z"], "nelement_local", 1)
@@ -2353,6 +2363,12 @@ function test_electron_wall_bc(test_input, counter::mk_int; atol=(10.0*epsilon)^
     this_test_input["output"]["run_name"] *= "_$counter"
     println("        - electron_wall_bc")
 
+    if this_test_input["timestepping"]["kinetic_electron_preconditioner"] == "static_condensation"
+        # static_condensation preconditioner does not support distributed-MPI parallelism
+        # yet. This workaround should be removed once it does.
+        pop!(this_test_input["z"], "nelement_local", 1)
+    end
+
     # This test only affects the end-points in z, so only include those points to avoid an
     # over-optimistic error estimate due the time update matrix for all other z-indices
     # just being the identity.
@@ -2850,6 +2866,11 @@ function test_jacobian_inversion(test_input, counter::mk_int; rtol=2.0e-11)
                                                                              ("periodic", false, expected_jacobian_inversion_periodic_nodiss)
                                                                             )
         this_test_input = deepcopy(test_input)
+        if this_test_input["timestepping"]["kinetic_electron_preconditioner"] == "static_condensation"
+            # static_condensation preconditioner does not support distributed-MPI parallelism
+            # yet. This workaround should be removed once it does.
+            pop!(this_test_input["z"], "nelement_local", 1)
+        end
         if occursin("lu", this_test_input["timestepping"]["kinetic_electron_preconditioner"])
             # lu preconditioners do not support distributed-MPI parallelism.
             pop!(this_test_input["z"], "nelement_local", 1)
