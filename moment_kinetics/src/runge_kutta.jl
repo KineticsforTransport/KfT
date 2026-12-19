@@ -1044,7 +1044,7 @@ end
 
 Maximum error norm in the range owned by this MPI process, given by
 ```math
-\\max(\\frac{|\\mathtt{error}|}{\\mathtt{rtol}*|\\mathtt{f}| + \\mathtt{atol})
+\\max(\\frac{|\\mathtt{error}|}{\\mathtt{rtol}*|\\mathtt{f}| + \\mathtt{atol}})
 ```
 
 3 dimensional arrays (which represent moments) are treated as ion moments unless

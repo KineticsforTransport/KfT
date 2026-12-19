@@ -10,7 +10,7 @@ f(x) = \sum^N_{n=0} a_{n}T_n(x) \tag{1}
 The Chebyshev polynomials are defined by 
 ```math
 \begin{equation}
-T_n(\cos \theta) = \cos n \theta, {\rm~with~}x = \cos \theta.
+T_n(\cos \theta) = \cos n \theta, \text{ with }x = \cos \theta.
 \end{equation}
 ```
 We can see how to find $\{a_{n}\}$ given $\{f(x_j)\}$ via Fourier transform. 
@@ -54,7 +54,7 @@ we find that the Chebyshev representation on the Chebyshev points is equivalent
 to the Fourier representation on the uniform grid points, if we identify
 ```math
 \begin{equation}
-b_{0} = a_{0}, \quad  b_{N} = a_{N}, \quad b_{j} = \frac{a_{j}}{2} {\rm~for~} 1 \leq j \leq N-1.
+b_{0} = a_{0}, \quad  b_{N} = a_{N}, \quad b_{j} = \frac{a_{j}}{2} \text{ for } 1 \leq j \leq N-1.
 \end{equation}
 ```
 This fact allows us to carry out the Chebyshev tranform by Fourier transforming the $\{f_j\}$ data
@@ -92,7 +92,7 @@ f_j = b_{0} + \sum_{k=1}^{N} b_{k}\left(\exp\left[i \frac{2\pi k j}{2N+1}\right]
 We can thus take a Chebyshev transform using a Fourier transform on Gauss-Chebyshev-Radau points if we identify 
 ```math
 \begin{equation}
-b_{0} = a_{0}, \quad b_{j} = \frac{a_{j}}{2} {\rm~for~} 1 \leq j \leq N.
+b_{0} = a_{0}, \quad b_{j} = \frac{a_{j}}{2} \text{ for } 1 \leq j \leq N.
 \end{equation}
 ```
 
@@ -130,12 +130,12 @@ U_{0}(x) = 1, \quad U_{1}(x) = 2x, \quad U_{n+1} = 2 x U_{n}(x) - U_{n-1}(x).
 Note the useful relations 
 ```math
 \begin{equation}
-\frac{d T_{n}}{d x} = n U_{n-1}, {\rm~for~}n\geq 1, \quad \frac{d T_{0}}{d x} = 0,
+\frac{d T_{n}}{d x} = n U_{n-1}, \text{ for }n\geq 1, \quad \frac{d T_{0}}{d x} = 0,
 \end{equation}
 ```
 ```math
 \begin{equation}
-T_{n} = \frac{1}{2}\left(U_{n} - U_{n -2}\right), T_{0} = U_{0}\quad, {\rm ~and~} \quad 2 T_{1} = U_{1}.
+T_{n} = \frac{1}{2}\left(U_{n} - U_{n -2}\right), T_{0} = U_{0}\quad, \text{ and } \quad 2 T_{1} = U_{1}.
 \end{equation}
 ```
 Using these identities, which may be obtained from the trigonometric definition of $U_{n}(\cos \theta)$
@@ -155,7 +155,7 @@ Using the orthogonality relation
 ```math
 \begin{equation}
 \int^1_{-1} U_{m}(x)U_{n}(x)\sqrt{1-x^2} \; d x = 
-\left\{\begin{array}{l} 0 {\rm ~if~} n\neq m  \\ \pi/2 {\rm ~if~} n=m \\ \end{array} \right.
+\left\{\begin{array}{l} 0 \text{ if } n\neq m  \\ \pi/2 \text{ if } n=m \\ \end{array} \right.
 \end{equation}
 ```
 we obtain the (unqiuely-determined) relations 
@@ -194,13 +194,13 @@ to write
 Note the integral identity
 ```math
 \begin{equation}
-\int^\pi_0 \cos(n \theta) \sin \theta \; d \theta = \frac{\cos(n \pi) +1}{1 - n^2} {\rm~for~} n \geq 0.
+\int^\pi_0 \cos(n \theta) \sin \theta \; d \theta = \frac{\cos(n \pi) +1}{1 - n^2} \text{ for } n \geq 0.
 \end{equation}
 ```
 Also note that 
 ```math
 \begin{equation}
-\frac{\cos(n \pi) +1}{1 - n^2} = \left\{\begin{array}{l} 0 {\rm ~if~} n = 2 r + 1, ~r \in \mathbb{Z}  \\ 2/(1 - n^2) {\rm ~if~} n=2r,~r. \in \mathbb{Z}  \end{array}\right.
+\frac{\cos(n \pi) +1}{1 - n^2} = \left\{\begin{array}{l} 0 \text{ if } n = 2 r + 1, ~r \in \mathbb{Z}  \\ 2/(1 - n^2) \text{ if } n=2r,~r. \in \mathbb{Z}  \end{array}\right.
 \end{equation}
 ```
 We define 
@@ -232,13 +232,13 @@ a_{n} = \frac{q_{n}}{2N}\sum^{2N-1}_{j=0} \hat{f}_j \exp\left[- i \frac{2\pi n j
 where 
 ```math
 \begin{equation}
-q_{n} = \left\{\begin{array}{l} 2 {\rm ~if~} n\neq0,N  \\ 1 {\rm ~if~} n=0,N  \end{array}\right.
+q_{n} = \left\{\begin{array}{l} 2 \text{ if } n\neq0,N  \\ 1 \text{ if } n=0,N  \end{array}\right.
 \end{equation}
 ```
 and $\hat{f}_j$ is $f(x_j)$ on the extended domain in FFT order, i.e.,
 ```math
 \begin{equation}
-\hat{f}_j = f(x_{j}) {\rm~for~} 0 \leq j \leq N ,\quad \hat{f}_j = f(x_{2N-j}){\rm~for~} N+1 \leq j \leq 2N-1.
+\hat{f}_j = f(x_{j}) \text{ for } 0 \leq j \leq N ,\quad \hat{f}_j = f(x_{2N-j})\text{ for } N+1 \leq j \leq 2N-1.
 \end{equation}
 ```
 With this inverse tranformation, we can write 
@@ -252,12 +252,12 @@ With this inverse tranformation, we can write
 where in the first step we have extended the sum from $N$ to $2N-1$ and used FFT-order definitions of $J_{n}$ and $a_{n}$
 ```math
 \begin{equation}
-J_{j} = J_{2N-j}, {\rm~for~} N+1 \leq j \leq 2N-1,
+J_{j} = J_{2N-j}, \text{ for } N+1 \leq j \leq 2N-1,
 \end{equation}
 ```
 ```math
 \begin{equation}
-a_{j} = a_{2N-j}, {\rm~for~} N+1 \leq j \leq 2N-1.
+a_{j} = a_{2N-j}, \text{ for } N+1 \leq j \leq 2N-1.
 \end{equation}
 ```
 In the second step we use the definition of the inverse transform (14) , and 
@@ -270,7 +270,7 @@ v_{j} = \sum_{n=0}^{2N-1}\frac{J_{n}}{2N}\exp\left[-i \frac{2\pi n j}{2N}\right]
 Finally, we can compare equations (8) and (13) and deduce that 
 ```math
 \begin{equation}
-w_{j} = q_{j}v_{j} {\rm~for~} 0 \leq j \leq N.
+w_{j} = q_{j}v_{j} \text{ for } 0 \leq j \leq N.
 \end{equation}
 ```
 We can write $v_{j}$ in terms of a discrete cosine transform, i.e.,
@@ -291,13 +291,13 @@ a_{n} = \frac{q_{n}}{2N+1}\sum^{2N}_{j=0} \hat{f}_j \exp\left[- i \frac{2\pi n j
 where 
 ```math
 \begin{equation}
-q_{n} = \left\{\begin{array}{l} 2 {\rm ~if~} n > 0  \\ 1 {\rm ~if~} n=0  \end{array}\right.
+q_{n} = \left\{\begin{array}{l} 2 \text{ if } n > 0  \\ 1 \text{ if } n=0  \end{array}\right.
 \end{equation}
 ```
 and $\hat{f}_j$ is $f(x_j)$ on the extended domain in FFT order, i.e.,
 ```math
 \begin{equation}
-\hat{f}_j = f(x_{j}) {\rm~for~} 0 \leq j \leq N ,\quad \hat{f}_j = f(x_{2N-j+1}){\rm~for~} N+1 \leq j \leq 2N.
+\hat{f}_j = f(x_{j}) \text{ for } 0 \leq j \leq N ,\quad \hat{f}_j = f(x_{2N-j+1})\text{ for } N+1 \leq j \leq 2N.
 \end{equation}
 ```
 Note that the details of what is the appropriate FFT order depends on the order in which the points $x_j$ are stored.
@@ -313,12 +313,12 @@ With this inverse tranformation, we can write
 where in the first step we have extended the sum from $N$ to $2N$ and used FFT-order definitions of $J_{n}$ and $a_{n}$
 ```math
 \begin{equation}
-J_{j} = J_{2N+1-j}, {\rm~for~} N+1 \leq j \leq 2N,
+J_{j} = J_{2N+1-j}, \text{ for } N+1 \leq j \leq 2N,
 \end{equation}
 ```
 ```math
 \begin{equation}
-a_{j} = a_{2N+1-j}, {\rm~for~} N+1 \leq j \leq 2N.
+a_{j} = a_{2N+1-j}, \text{ for } N+1 \leq j \leq 2N.
 \end{equation}
 ```
 In the second step we use the definition of the inverse transform (14), and 
@@ -331,6 +331,6 @@ v_{j} = \sum_{n=0}^{2N}\frac{J_{n}}{2N+1}\exp\left[-i \frac{2\pi n j}{2N+1}\righ
 Finally, we can compare equations (8) and (15) and deduce that 
 ```math
 \begin{equation}
-w_{j} = q_{j}v_{j} {\rm~for~} 0 \leq j \leq N.
+w_{j} = q_{j}v_{j} \text{ for } 0 \leq j \leq N.
 \end{equation}
 ```
