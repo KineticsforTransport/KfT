@@ -11,7 +11,7 @@ Currently supported:
   Set up for interactive use, rather than for submitting jobs to a batch queue.
 * "generic-batch" - A generic cluster using a batch queue. Requires some manual setup
   first, see `machines/generic-batch-template/README.md`.
-* "archer" - the UK supercomputer [ARCHER2](https://www.archer2.ac.uk/)
+* "cirrus" - the UK supercomputer [Cirrus](https://www.cirrus.ac.uk/)
 * "pitagora" - the EUROfusion supercomputer
   [Pitagora](https://docs.hpc.cineca.it/hpc/pitagora.html)
 
@@ -103,7 +103,7 @@ required on some machines), and because the script is able to download Julia if
 Julia is not already installed.
 
 The steps done by `machines/machine_setp.sh` are:
-1. Get the name of the 'machine' ('generic-pc', 'archer', etc.) so that
+1. Get the name of the 'machine' ('generic-pc', 'cirrus', etc.) so that
    machine-dependent setup can be done and machine-specific defaults can be
    used. ()
 1. Download a Julia executable, or prompt the user for the location of one
