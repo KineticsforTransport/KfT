@@ -37,7 +37,7 @@ default_settings["generic-pc"] = merge(default_settings["base"],
                                         "use_stopnow"=>"y",
                                         "use_revise"=>"y"))
 default_settings["generic-batch"] = deepcopy(default_settings["base"])
-default_settings["archer"] = merge(default_settings["base"],
+default_settings["cirrus"] = merge(default_settings["base"],
                                    Dict("default_partition"=>"standard",
                                         "default_qos"=>"standard"))
 default_settings["pitagora"] = merge(default_settings["base"],
@@ -149,7 +149,7 @@ Currently supported machines:
     for interactive use, rather than for submitting jobs to a batch queue.
 * `"generic-batch"` - A generic cluster using a batch queue. Requires some manual setup
     first, see `machines/generic-batch-template/README.md`.
-* `"archer"` - the UK supercomputer [ARCHER2](https://www.archer2.ac.uk/)
+* `"cirrus"` - the UK supercomputer [Cirrus](https://www.cirrus.ac.uk/)
 * "pitagora" - the EUROfusion supercomputer
   [Pitagora](https://docs.hpc.cineca.it/hpc/pitagora.html)
 
@@ -337,10 +337,10 @@ function machine_setup_moment_kinetics(machine::String; no_force_exit::Bool=fals
         open(envname, "w") do io
             write(io, template)
 
-            # Don't do the following on ARCHER2 because the depot has to be copied onto
-            # the compute notes within batch jobs, but sometimes scripts want to use the
-            # julia.env on the login nodes.
-            if machine != "archer" && julia_directory != ""
+            # Don't do the following on Cirrus because the depot has to be
+            # copied onto the compute notes within batch jobs, but sometimes
+            # scripts want to use the julia.env on the login nodes.
+            if machine != "cirrus" && julia_directory != ""
                 println("\n** Setting JULIA_DEPOT_PATH=$julia_directory in `julia.env`\n")
                 println(io, "\nexport JULIA_DEPOT_PATH=$julia_directory")
             end
@@ -400,10 +400,10 @@ function machine_setup_moment_kinetics(machine::String; no_force_exit::Bool=fals
     if machine == "generic-pc"
     elseif machine == "generic-batch"
         needs_account = true
-    elseif machine == "archer"
+    elseif machine == "cirrus"
         needs_account = true
         if julia_directory == ""
-            error("On ARCHER2, the `julia_directory` setting is required, because the "
+            error("On Cirrus, the `julia_directory` setting is required, because the "
                   * "default location for the `.julia` directory is in your home "
                   * "directory and the `/home/` filesystem is not available on the "
                   * "compute nodes.")

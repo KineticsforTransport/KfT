@@ -39,7 +39,7 @@ else
   if ls /pitagora > /dev/null 2>&1; then
     DEFAULT_MACHINE=pitagora
   elif module avail 2>&1 | grep -q epcc; then
-    DEFAULT_MACHINE=archer
+    DEFAULT_MACHINE=cirrus
   elif $(command -v module avail); then
     DEFAULT_MACHINE=generic-batch
   else
@@ -51,9 +51,9 @@ fi
 mkdir -p machines/artifacts
 
 # Get name of 'machine'
-while [[ -z $MACHINE || !( $MACHINE == "generic-pc" || $MACHINE == "generic-batch" || $MACHINE == "archer" || $MACHINE == "pitagora" ) ]]; do
+while [[ -z $MACHINE || !( $MACHINE == "generic-pc" || $MACHINE == "generic-batch" || $MACHINE == "cirrus" || $MACHINE == "pitagora" ) ]]; do
   echo "Enter name of the machine to set up (must be one of 'generic-pc',"
-  echo "'generic-batch', 'archer', 'pitagora') [$DEFAULT_MACHINE]:"
+  echo "'generic-batch', 'cirrus', 'pitagora') [$DEFAULT_MACHINE]:"
   read -p "> "  MACHINE
   echo
   if [ -z $MACHINE ]; then
@@ -206,7 +206,7 @@ echo "Using Julia at $JULIA"
 echo
 echo "$JULIA" > .julia_default.txt
 
-if [ x$MACHINE == xarcher -o x$MACHINE == xpitagora ]; then
+if [ x$MACHINE == xcirrus -o x$MACHINE == xpitagora ]; then
   JULIA_DEPOT_IN_TMP=true
 
   # Julia depot is created in /tmp/ so that it can be copied into /tmp/ on each
