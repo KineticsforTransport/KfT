@@ -14,11 +14,10 @@ ACCOUNT=${JOBINFO[1]}
 RUNTIME=${JOBINFO[2]}
 NODES=${JOBINFO[3]}
 POSTPROCTIME=${JOBINFO[4]}
-POSTPROCMEMORY=${JOBINFO[5]}
-PARTITION=${JOBINFO[6]}
-QOS=${JOBINFO[7]}
-MAKIE_AVAILABLE=${JOBINFO[8]}
-PLOTS_AVAILABLE=${JOBINFO[9]}
+PARTITION=${JOBINFO[5]}
+QOS=${JOBINFO[6]}
+MAKIE_AVAILABLE=${JOBINFO[7]}
+PLOTS_AVAILABLE=${JOBINFO[8]}
 
 # Parse command line options
 # [See e.g. https://www.stackchief.com/tutorials/Bash%20Tutorial%3A%20getopts
@@ -33,7 +32,7 @@ MAKIEPOSTPROCESS=1
 WARN_OLD_SYSIMAGE=0
 PERFORMANCE_RUN=1
 TASKSPERNODE=-1
-while getopts "hac:f:g:m:n:p:oq:Rr:st:u:wx" opt; do
+while getopts "hac:f:g:n:p:oq:Rr:st:u:wx" opt; do
   case $opt in
     h)
       echo "Submit jobs for a simulation (using INPUT_FILE for input) and post-processing to the queue
@@ -43,7 +42,6 @@ Usage: submit-run.sh [option] INPUT_FILE
 -c NCPU        Specify number of cpus per node to use (default is all physical cpus)
 -f JOBID       Make this job start after JOBID finishes successfully
 -g JOBID       Make the post processing job start after JOBID finishes successfully (as well as after the simulation run finishes)
--m MEM         The requested memory for post-processing
 -n NODES       The number of nodes to use for the simulation
 -o             Use original post_processing, instead of makie_post_processing, for the post-processing job when both are available
 -p PARTITION   The 'partition' (passed to 'sbatch --partition')
@@ -68,9 +66,6 @@ Usage: submit-run.sh [option] INPUT_FILE
       ;;
     g)
       POSTPROC_FOLLOWFROM=",afterok:$OPTARG"
-      ;;
-    m)
-      POSTPROCMEM=$OPTARG
       ;;
     n)
       NODES=$OPTARG
@@ -210,7 +205,7 @@ elif [[ $POSTPROC -eq 0 ]]; then
       bin/julia --project=plots_post_processing -O3 moment_kinetics/src/check_so_newer_than_code.jl plots_postproc.so
     fi
   fi
-  sed -e "s|POSTPROCMEMORY|$POSTPROCMEMORY|" -e "s|POSTPROCTIME|$POSTPROCTIME|" -e "s|ACCOUNT|$ACCOUNT|" -e "s|RUNDIR|$RUNDIR|" machines/$MACHINE/$POSTPROCESSTEMPLATE > $POSTPROCJOBSCRIPT
+  sed -e "s|POSTPROCTIME|$POSTPROCTIME|" -e "s|ACCOUNT|$ACCOUNT|" -e "s|RUNDIR|$RUNDIR|" machines/$MACHINE/$POSTPROCESSTEMPLATE > $POSTPROCJOBSCRIPT
 
   if [[ $SUBMIT -eq 0 ]]; then
     POSTID=$(sbatch -d afterany:$JOBID$POSTPROC_FOLLOWFROM --parsable $POSTPROCJOBSCRIPT)
