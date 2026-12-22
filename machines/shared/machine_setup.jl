@@ -15,7 +15,6 @@ default_settings["base"] = Dict("account"=>"",
                                 "default_run_time"=>"24:00:00",
                                 "default_nodes"=>"1",
                                 "default_postproc_time"=>"1:00:00",
-                                "default_postproc_memory"=>"64G",
                                 "default_partition"=>"",
                                 "default_qos"=>"",
                                 "submit_precompilation"=>"y",
@@ -32,7 +31,6 @@ default_settings["generic-pc"] = merge(default_settings["base"],
                                    Dict("default_run_time"=>"0:00:00",
                                         "default_nodes"=>"0",
                                         "default_postproc_time"=>"0:00:00",
-                                        "default_postproc_memory"=>"0",
                                         "use_makie"=>"y",
                                         "use_stopnow"=>"y",
                                         "use_revise"=>"y"))
@@ -217,9 +215,6 @@ function machine_setup_moment_kinetics(machine::String; no_force_exit::Bool=fals
                     machine, mk_preferences)
         get_setting("default_postproc_time",
                     "Enter the default value for the time limit for post-processing jobs",
-                    machine, mk_preferences)
-        get_setting("default_postproc_memory",
-                    "Enter the default value for the memory requested for post-processing jobs",
                     machine, mk_preferences)
         get_setting("default_partition",
                     "Enter the default value for the partition for simulation jobs",
