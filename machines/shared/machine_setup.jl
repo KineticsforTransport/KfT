@@ -178,6 +178,19 @@ function machine_setup_moment_kinetics(machine::String; no_force_exit::Bool=fals
 
     mk_preferences["machine"] = machine
 
+    machine_dir = joinpath(repo_dir, "machines", machine)
+    machine_settings_filename = joinpath(machine_dir, "machine_settings.toml")
+    if isfile(machine_settings_filename)
+        machine_settings = TOML.parsefile(machine_settings_filename)
+    else
+        machine_settings = Dict{String,Any}()
+    end
+    support_postprocessing = get(machine_settings, "support_postprocessing", true)
+    if !support_postprocessing
+        println("\nWARNING - our setup on $machine does not support post-processing. No "
+                * "post-processing jobs will be available.\n")
+    end
+
     # Common operations that only depend on the name of `machine`
     #############################################################
 
@@ -223,12 +236,17 @@ function machine_setup_moment_kinetics(machine::String; no_force_exit::Bool=fals
                     * "scripts and templates provided)?\n",
                     machine, mk_preferences, ["y", "n"])
     end
-    get_setting("use_makie",
-                "Would you like to set up makie_post_processing?",
-                machine, mk_preferences, ["y", "n"])
-    get_setting("use_plots",
-                "Would you like to set up plots_post_processing?",
-                machine, mk_preferences, ["y", "n"])
+    if support_postprocessing
+        get_setting("use_makie",
+                    "Would you like to set up makie_post_processing?",
+                    machine, mk_preferences, ["y", "n"])
+        get_setting("use_plots",
+                    "Would you like to set up plots_post_processing?",
+                    machine, mk_preferences, ["y", "n"])
+    else
+        mk_preferences["use_makie"] = "n"
+        mk_preferences["use_plots"] = "n"
+    end
     if !batch_system
         get_setting("separate_postproc_projects",
                     "Would you like to set up separate packages for post processing (this might\n"
