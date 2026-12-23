@@ -15,7 +15,6 @@ default_settings["base"] = Dict("account"=>"",
                                 "default_run_time"=>"24:00:00",
                                 "default_nodes"=>"1",
                                 "default_postproc_time"=>"1:00:00",
-                                "default_postproc_memory"=>"64G",
                                 "default_partition"=>"",
                                 "default_qos"=>"",
                                 "submit_precompilation"=>"y",
@@ -32,12 +31,11 @@ default_settings["generic-pc"] = merge(default_settings["base"],
                                    Dict("default_run_time"=>"0:00:00",
                                         "default_nodes"=>"0",
                                         "default_postproc_time"=>"0:00:00",
-                                        "default_postproc_memory"=>"0",
                                         "use_makie"=>"y",
                                         "use_stopnow"=>"y",
                                         "use_revise"=>"y"))
 default_settings["generic-batch"] = deepcopy(default_settings["base"])
-default_settings["archer"] = merge(default_settings["base"],
+default_settings["cirrus"] = merge(default_settings["base"],
                                    Dict("default_partition"=>"standard",
                                         "default_qos"=>"standard"))
 default_settings["pitagora"] = merge(default_settings["base"],
@@ -149,7 +147,7 @@ Currently supported machines:
     for interactive use, rather than for submitting jobs to a batch queue.
 * `"generic-batch"` - A generic cluster using a batch queue. Requires some manual setup
     first, see `machines/generic-batch-template/README.md`.
-* `"archer"` - the UK supercomputer [ARCHER2](https://www.archer2.ac.uk/)
+* `"cirrus"` - the UK supercomputer [Cirrus](https://www.cirrus.ac.uk/)
 * "pitagora" - the EUROfusion supercomputer
   [Pitagora](https://docs.hpc.cineca.it/hpc/pitagora.html)
 
@@ -178,6 +176,19 @@ function machine_setup_moment_kinetics(machine::String; no_force_exit::Bool=fals
 
     mk_preferences["machine"] = machine
 
+    machine_dir = joinpath(repo_dir, "machines", machine)
+    machine_settings_filename = joinpath(machine_dir, "machine_settings.toml")
+    if isfile(machine_settings_filename)
+        machine_settings = TOML.parsefile(machine_settings_filename)
+    else
+        machine_settings = Dict{String,Any}()
+    end
+    support_postprocessing = get(machine_settings, "support_postprocessing", true)
+    if !support_postprocessing
+        println("\nWARNING - our setup on $machine does not support post-processing. No "
+                * "post-processing jobs will be available.\n")
+    end
+
     # Common operations that only depend on the name of `machine`
     #############################################################
 
@@ -205,9 +216,6 @@ function machine_setup_moment_kinetics(machine::String; no_force_exit::Bool=fals
         get_setting("default_postproc_time",
                     "Enter the default value for the time limit for post-processing jobs",
                     machine, mk_preferences)
-        get_setting("default_postproc_memory",
-                    "Enter the default value for the memory requested for post-processing jobs",
-                    machine, mk_preferences)
         get_setting("default_partition",
                     "Enter the default value for the partition for simulation jobs",
                     machine, mk_preferences)
@@ -223,12 +231,17 @@ function machine_setup_moment_kinetics(machine::String; no_force_exit::Bool=fals
                     * "scripts and templates provided)?\n",
                     machine, mk_preferences, ["y", "n"])
     end
-    get_setting("use_makie",
-                "Would you like to set up makie_post_processing?",
-                machine, mk_preferences, ["y", "n"])
-    get_setting("use_plots",
-                "Would you like to set up plots_post_processing?",
-                machine, mk_preferences, ["y", "n"])
+    if support_postprocessing
+        get_setting("use_makie",
+                    "Would you like to set up makie_post_processing?",
+                    machine, mk_preferences, ["y", "n"])
+        get_setting("use_plots",
+                    "Would you like to set up plots_post_processing?",
+                    machine, mk_preferences, ["y", "n"])
+    else
+        mk_preferences["use_makie"] = "n"
+        mk_preferences["use_plots"] = "n"
+    end
     if !batch_system
         get_setting("separate_postproc_projects",
                     "Would you like to set up separate packages for post processing (this might\n"
@@ -319,10 +332,10 @@ function machine_setup_moment_kinetics(machine::String; no_force_exit::Bool=fals
         open(envname, "w") do io
             write(io, template)
 
-            # Don't do the following on ARCHER2 because the depot has to be copied onto
-            # the compute notes within batch jobs, but sometimes scripts want to use the
-            # julia.env on the login nodes.
-            if machine != "archer" && julia_directory != ""
+            # Don't do the following on Cirrus because the depot has to be
+            # copied onto the compute notes within batch jobs, but sometimes
+            # scripts want to use the julia.env on the login nodes.
+            if machine != "cirrus" && julia_directory != ""
                 println("\n** Setting JULIA_DEPOT_PATH=$julia_directory in `julia.env`\n")
                 println(io, "\nexport JULIA_DEPOT_PATH=$julia_directory")
             end
@@ -382,10 +395,10 @@ function machine_setup_moment_kinetics(machine::String; no_force_exit::Bool=fals
     if machine == "generic-pc"
     elseif machine == "generic-batch"
         needs_account = true
-    elseif machine == "archer"
+    elseif machine == "cirrus"
         needs_account = true
         if julia_directory == ""
-            error("On ARCHER2, the `julia_directory` setting is required, because the "
+            error("On Cirrus, the `julia_directory` setting is required, because the "
                   * "default location for the `.julia` directory is in your home "
                   * "directory and the `/home/` filesystem is not available on the "
                   * "compute nodes.")
