@@ -43,7 +43,9 @@ calculate the wpa-advection term for the electron kinetic equation
     #end
     # calculate the advection term
     @loop_z_vperp iz ivperp begin
-        @views @. pdf_out[:,ivperp,iz] += -dt * advect[:,ivperp,iz,ir] * dpdf_dvpa[:,ivperp,iz]
+        @loop_vpa ivpa begin
+            pdf_out[ivpa,ivperp,iz] += -dt * advect[ivpa,ivperp,iz,ir] * dpdf_dvpa[ivpa,ivperp,iz]
+        end
         #@. pdf_out[:,ivperp,iz] -= -advect[:,ivperp,iz,ir] * dpdf_dvpa[:,ivperp,iz] + 0.0001*d2pdf_dvpa2[:,ivperp,iz]
     end
     return nothing
@@ -78,8 +80,8 @@ function update_electron_speed_vpa!(advect, density, upar, p, moments, me_over_m
                 term2_over_vpa =
                     -0.5 * source_pressure_amplitude[iz] / p[iz] +
                      0.5 * source_density_amplitude[iz] / density[iz]
-                @loop_vperp ivperp begin
-                    @. speed[:,ivperp,iz] += term1 + vpa * term2_over_vpa
+                @loop_vperp_vpa ivperp ivpa begin
+                    speed[ivpa,ivperp,iz] += term1 + vpa[ivpa] * term2_over_vpa
                 end
             end
         end

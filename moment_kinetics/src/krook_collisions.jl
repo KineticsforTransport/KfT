@@ -221,7 +221,7 @@ Note that this function operates on a single point in `r`, so `pdf_out`, `pdf_in
 @timeit global_timer electron_krook_collisions!(
                          pdf_out, pdf_in, dens_in, upar_in, upar_ion_in, vth_in,
                          collisions, vperp, vpa, dt) = begin
-    @begin_anyzv_z_region()
+    @begin_anyzv_z_vperp_region()
 
     if vperp.n == 1
         Maxwellian_prefactor = 1.0 / sqrt(π)

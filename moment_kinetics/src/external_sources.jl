@@ -1290,9 +1290,11 @@ Note that this function operates on a single point in `r`, given by `ir`, and `p
             # Factor of 1/sqrt(π) (for 1V) or 1/π^(3/2) (for 2V/3V) is absorbed by the
             # normalisation of F
             vperp_unnorm = vperp_grid[ivperp] * this_vth
-            @. pdf_out[:,ivperp,iz] +=
-                this_prefactor *
-                exp(-(vperp_unnorm^2 + (vpa_grid * this_vth + this_upar)^2) * me_over_mi / (2.0 * source_T_array[iz,ir]))
+            @loop_vpa ivpa begin
+                pdf_out[ivpa,ivperp,iz] +=
+                    this_prefactor *
+                    exp(-(vperp_unnorm^2 + (vpa_grid[ivpa] * this_vth + this_upar)^2) * me_over_mi / (2.0 * source_T_array[iz,ir]))
+            end
         end
     end
 

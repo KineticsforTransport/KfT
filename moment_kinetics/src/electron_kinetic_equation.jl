@@ -5248,11 +5248,6 @@ only. This allows `result_object` to be (possibly) passed to
                                     external_source_settings.electron, ir)
     write_debug_IO("add_contribution_from_pdf_term!")
 
-    # add in numerical dissipation terms
-    add_dissipation_term!(f_out, f_in, scratch_dummy, z_spectral, z, vpa, vpa_spectral,
-                          num_diss_params, dt)
-    write_debug_IO("add_dissipation_term!")
-
     if collisions.krook.nuee0 > 0.0 || collisions.krook.nuei0 > 0.0
         # Add a Krook collision operator
         # Set dt=-1 as we update the residual here rather than adding an update to
@@ -5270,6 +5265,11 @@ only. This allows `result_object` to be (possibly) passed to
                                             composition, external_source_settings.electron,
                                             vperp, vpa, dt, ir)
     write_debug_IO("total_external_electron_sources!")
+
+    # add in numerical dissipation terms
+    add_dissipation_term!(f_out, f_in, scratch_dummy, z_spectral, z, vpa, vpa_spectral,
+                          num_diss_params, dt)
+    write_debug_IO("add_dissipation_term!")
 
     if soft_force_constraints
         electron_implicit_constraint_forcing!(f_out, f_in,

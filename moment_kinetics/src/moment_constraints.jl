@@ -415,12 +415,14 @@ timesteps that do not guarantee accurate time evolution.
                          f_out, f_in, constraint_forcing_rate, vperp, vpa, dt, ir) = begin
     @begin_anyzv_z_region()
     vpa_grid = vpa.grid
+    vpa_wgts = vpa.wgts
     vperp_grid = vperp.grid
+    vperp_wgts = vperp.wgts
     @loop_z iz begin
-        @views zeroth_moment = integral(f_in[:,:,iz], vpa.grid, 0, vpa.wgts, vperp.grid,
-                                        0, vperp.wgts)
-        @views first_moment = integral(f_in[:,:,iz], vpa.grid, 1, vpa.wgts, vperp.grid, 0,
-                                       vperp.wgts)
+        @views zeroth_moment = integral(f_in[:,:,iz], vpa_grid, 0, vpa_wgts, vperp_grid,
+                                        0, vperp_wgts)
+        @views first_moment = integral(f_in[:,:,iz], vpa_grid, 1, vpa_wgts, vperp_grid, 0,
+                                       vperp_wgts)
         @views second_moment = integral((vperp,vpa)->(vperp^2 + vpa^2), f_in[:,:,iz],
                                         vperp, vpa)
 
