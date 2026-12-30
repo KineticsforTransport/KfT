@@ -424,27 +424,32 @@ For the outer Newton iteration the residual \$R(x^n)\$ measures the departure of
 system from the solution (at each grid point). Its size can be compared to the size of the
 solution `x`, so it makes sense to define an `error norm' for \$R(x^n)\$ as
 ```math
-E(x^n) = \\left\\lVert \\frac{R(x^n)}{\\mathtt{rtol} x^n \\mathtt{atol}} \\right\\rVert_2
+E(x^n) = \\left\\lVert \\frac{R(x^n)}{\\mathtt{rtol}\\, |x^n| + \\mathtt{atol}} \\right\\rVert_2
 ```
 where \$\\left\\lVert \\cdot \\right\\rVert\$ is the 'L2 norm' (square-root of sum of
 squares). We can further try to define a grid-size independent error norm by dividing out
 the number of grid points to get a root-mean-square (RMS) error rather than an L2 norm.
 ```math
-E_{\\mathrm{RMS}}(x^n) = \\sqrt{ \\frac{1}{N} \\sum_i \\frac{R(x^n)_i}{\\mathtt{rtol} x^n_i \\mathtt{atol}} }
+E_{\\mathrm{RMS}}(x^n) = \\sqrt{ \\frac{1}{N} \\sum_i \\left( \\frac{R(x^n)_i}{\\mathtt{rtol}\\, |x^n_i| + \\mathtt{atol}} \\right)^2 }
 ```
-where \$N\$ is the total number of grid points.
+where \$N\$ is the total number of grid points. The per-point scale
+\$\\mathtt{rtol}\\, |x^n_i| + \\mathtt{atol}\$ weights residual entries by the current
+Newton guess, so relative errors in the tails of the distribution function (where
+\$|x|\$ is small) are not lost against the much larger core values.
 
-In contrast, GMRES is constructed to minimise the L2 norm of \$r_k = b - A\\cdot x_k\$
-where GMRES is solving the linear system \$A\\cdot x = b\$, \$x_k\$ is the approximation
-to the solution \$x\$ at the \$k\$'th iteration and \$r_k\$ is the residual at the
-\$k\$'th iteration. There is no flexibility to measure error relative to \$x\$ in any
-sense. For GMRES, a `relative tolerance' is relative to the residual of the
-right-hand-side \$b\$, which is the first iterate \$x_0\$ (when no initial guess is
-given). [Where a non-zero initial guess is given it might be better to use a different
-stopping criterion, see Carson et al. section 3.8.]. The stopping criterion for the GMRES
-iteration is therefore
-```
-\\left\\lVert r_k \\right\\rVert < \\max(\\mathtt{linear\\_rtol} \\left\\lVert r_0 \\right\\rVert, \\mathtt{linear\\_atol}) = \\max(\\mathtt{linear\\_rtol} \\left\\lVert b \\right\\rVert, \\mathtt{linear\\_atol})
+The same solution-weighted RMS, and the corresponding weighted inner product, are used
+for the Krylov vectors in the inner GMRES iteration. GMRES minimises the residual
+\$r_k = b - A\\cdot x_k\$ of the linear system \$A\\cdot x = b\$, where \$x_k\$ is the
+approximation to the linear solution at the \$k\$'th iteration, but that residual is
+measured with this weighted RMS rather than an unweighted L2 norm. The per-point weight
+is taken from the current Newton-iteration guess \$x^n\$ (using the Newton `rtol` and
+`atol`), not from the GMRES iterate. For GMRES, a `relative tolerance' is relative to
+the (weighted) residual of the right-hand-side \$b\$, which is the first iterate \$x_0\$
+(when no initial guess is given). [Where a non-zero initial guess is given it might be
+better to use a different stopping criterion, see Carson et al. section 3.8.]. The
+stopping criterion for the GMRES iteration is therefore
+```math
+E_{\\mathrm{RMS}}(r_k) < \\max(\\mathtt{linear\\_rtol}\\, E_{\\mathrm{RMS}}(r_0), \\mathtt{linear\\_atol}) = \\max(\\mathtt{linear\\_rtol}\\, E_{\\mathrm{RMS}}(b), \\mathtt{linear\\_atol})
 ```
 As the GMRES solve is only used to get the right `direction' for the next Newton step, it
 is not necessary to have a very tight `linear_rtol` for the GMRES solve.
