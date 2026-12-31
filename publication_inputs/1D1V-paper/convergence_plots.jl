@@ -20,7 +20,6 @@ function get_error(ri, ri_highres, variable_name::String, atol::Number,
         err = @. (v_highres - v)
     end
     println("      max differences ", extrema(v_highres .- v))
-    minind = argmin(err)
 
     error_integrand = err.^2
 
@@ -38,14 +37,13 @@ function get_error(ri, ri_highres, variable_name::String, atol::Number,
     end
     error_max = maximum(abs.(err))
 
-    #return error_rms, error_max
     return error_rms, error_max, err
 end
 
-function plot_error_scaling(case::String, variable_name::String, ax_rms, ax_max,
-                            highres_N::Number, lowres_N_list::AbstractVector,
-                            output_dir::String; atol=1.0e-12, expected_order::Number=2,
-                            tind::Integer=-1)
+function plot_error_scaling(case::String, variable_name::String, ax, highres_N::Number,
+                            lowres_N_list::AbstractVector, output_dir::String;
+                            atol=1.0e-12, expected_order::Number=2, tind::Integer=-1,
+                            with_max_error::Bool=false)
     println("  $variable_name")
 
     function get_name(N)
@@ -56,22 +54,31 @@ function plot_error_scaling(case::String, variable_name::String, ax_rms, ax_max,
         get_run_info(get_name(highres_N); dfns=true)
     end
 
-    relative_error = (variable_name == "f")
+    #relative_error = (variable_name == "f")
+    relative_error = false
 
     error_rms_list = Float64[]
     error_max_list = Float64[]
     open(joinpath(output_dir, "errors.txt"), "a") do io
         for N ∈ lowres_N_list
-            ri =  redirect_stdout(devnull) do
+            ri = redirect_stdout(devnull) do
                 get_run_info(get_name(N); dfns=true)
             end
-            #error_rms, error_max = get_error(ri, ri_highres, variable_name, atol,
-            #                                  relative_error, tind)
             error_rms, error_max, err = get_error(ri, ri_highres, variable_name, atol,
                                                   relative_error, tind)
             println("    N=$N error_rms=$error_rms error_max=$error_max")
             push!(error_rms_list, error_rms)
             push!(error_max_list, error_max)
+
+            # Use these plots to check where errors in shape function are located.
+            if variable_name == "f"
+                fig, _, hm = heatmap(ri_highres.vpa.grid, ri_highres.z.grid, err[:,1,:,1,1])
+                Colorbar(fig[1,2], hm)
+                save(joinpath(output_dir, "$(variable_name)_err$N.pdf"), fig)
+                fig, _, hm = heatmap(ri.vpa.grid, ri.z.grid, get_variable(ri, variable_name; it=tind, is=1, ir=1, ivperp=1))
+                Colorbar(fig[1,2], hm)
+                save(joinpath(output_dir, "$(variable_name)_f$N.pdf"), fig)
+            end
 
             println(io, "$(now()) $(ri.run_name) $variable_name atol=$atol N=$N error_rms=$error_rms error_max=$error_max")
         end
@@ -81,26 +88,29 @@ function plot_error_scaling(case::String, variable_name::String, ax_rms, ax_max,
     #######################
 
     # Plot simulation errors
-    s = scatter!(ax_rms, lowres_N_list, error_rms_list; marker=:x, label=variable_name)
+    s = scatter!(ax, lowres_N_list, error_rms_list; marker=:x, label=variable_name)
+    plot_color = s.color
 
     # Plot N^(-expected_order) scaling to see if it fits.
     scaling_line_rms = @. error_rms_list[end] * (lowres_N_list[end] / lowres_N_list)^expected_order
-    lines!(ax_rms, lowres_N_list, scaling_line_rms; color=s.color, linestyle=:dot)
+    lines!(ax, lowres_N_list, scaling_line_rms; color=plot_color, linestyle=:dot)
 
-    # Plots for max errors.
-    #######################
+    if with_max_error
+        # Plots for max errors.
+        #######################
 
-    # Plot simulation errors
-    s = scatter!(ax_max, lowres_N_list, error_max_list; marker=:x, label=variable_name)
+        # Plot simulation errors
+        scatter!(ax, lowres_N_list, error_max_list; marker=:rect, color=plot_color)
 
-    # Plot N^(-expected_order) scaling to see if it fits.
-    scaling_line_max = @. error_max_list[end] * (lowres_N_list[end] / lowres_N_list)^expected_order
-    lines!(ax_max, lowres_N_list, scaling_line_max; color=s.color, linestyle=:dot)
+        # Plot N^(-expected_order) scaling to see if it fits.
+        scaling_line_max = @. error_max_list[end] * (lowres_N_list[end] / lowres_N_list)^expected_order
+        lines!(ax, lowres_N_list, scaling_line_max; color=plot_color, linestyle=:dash)
+    end
 
     return nothing
 end
 
-function make_convergence_plots(case; tind=-1, expected_order=2)
+function make_convergence_plots(case; tind=-1, expected_order=2, with_max_error=false)
     println(case)
     highres_N = 256
     lowres_N_list = [32, 64, 128]
@@ -112,33 +122,39 @@ function make_convergence_plots(case; tind=-1, expected_order=2)
     mkpath(output_dir)
 
     with_theme(theme_latexfonts()) do
-        fig_rms = Figure()
-        ax_rms = Axis(fig_rms[1,1], yscale=log10, xscale=log2, xticks=2.0.^lowres_N_list, xlabel=L"N", ylabel="RMS error")
-        fig_max = Figure()
-        ax_max = Axis(fig_max[1,1], yscale=log10, xscale=log2, xticks=2.0.^lowres_N_list, xlabel=L"N", ylabel="Maximum error")
+        fig = Figure()
+        ax = Axis(fig[1,1], yscale=log10, xscale=log2, xticks=lowres_N_list, xlabel=L"N", ylabel="Error")
 
-        for variable_name ∈ ["density", "parallel_particle_flux", "parallel_temperature", "f"]
+        for variable_name ∈ ["density", "parallel_particle_flux", "pressure", "f"]
+        #for variable_name ∈ ["density", "parallel_particle_flux", "parallel_temperature", "f"]
         #for variable_name ∈ ["density", "parallel_particle_flux", "parallel_temperature"]
         #for variable_name ∈ ["density", "parallel_temperature"]
-            plot_error_scaling(case, variable_name, ax_rms, ax_max, highres_N,
-                               lowres_N_list, output_dir; tind, expected_order)
+            plot_error_scaling(case, variable_name, ax, highres_N, lowres_N_list,
+                               output_dir; tind, expected_order, with_max_error)
         end
 
-        Legend(fig_rms[2,1], ax_rms; tellwidth=false, tellheight=true)
-        save(joinpath(output_dir, "error_rms.pdf"), fig_rms)
+        Legend(fig[2,1], ax; tellwidth=false, tellheight=true)
 
-        Legend(fig_max[2,1], ax_max; tellwidth=false, tellheight=true)
-        save(joinpath(output_dir, "error_max.pdf"), fig_max)
+        if with_max_error
+            plot_name = "error_with_max_error.pdf"
+        else
+            plot_name = "error.pdf"
+        end
+
+        save(joinpath(output_dir, plot_name), fig)
     end
 end
 
-function make_all_convergence_plots()
-    for case ∈ ["central-ion-source-Krook", "flat-ion-source-Krook",
-                "wall-plus-central-ion-source-Krook"]
-        make_convergence_plots(case)
+function make_all_convergence_plots(; with_max_error=false)
+    for case ∈ ["central-ion-source-Krook",
+                "flat-ion-source-Krook",
+                "wall-plus-central-ion-source-Krook",
+               ]
+        make_convergence_plots(case; with_max_error)
     end
-    make_convergence_plots("periodic-Krook"; tind=9, expected_order=4)
+    make_convergence_plots("periodic-Krook"; tind=9, expected_order=4, with_max_error)
     return nothing
 end
 
 make_all_convergence_plots()
+make_all_convergence_plots(; with_max_error=true)
