@@ -43,8 +43,8 @@ end
 function plot_error_scaling(case::String, variable_name::String, ax, highres_N::Number,
                             lowres_N_list::AbstractVector, output_dir::String;
                             atol=1.0e-12, expected_order::Number=2, tind::Integer=-1,
-                            with_max_error::Bool=false)
-    println("  $variable_name")
+                            color, marker, linestyle, with_max_error::Bool=false)
+    println("$case $variable_name")
 
     function get_name(N)
         return joinpath("runs-cirrus", case * "-$(N)el")
@@ -87,53 +87,56 @@ function plot_error_scaling(case::String, variable_name::String, ax, highres_N::
     # Plots for rms errors.
     #######################
 
-    # Plot simulation errors
-    s = scatter!(ax, lowres_N_list, error_rms_list; marker=:x, label=variable_name)
-    plot_color = s.color
+    plot_kwargs = Dict{Symbol,Any}()
+    if color !== nothing
+        plot_kwargs[:color] = color
+    end
 
-    # Plot N^(-expected_order) scaling to see if it fits.
-    scaling_line_rms = @. error_rms_list[end] * (lowres_N_list[end] / lowres_N_list)^expected_order
-    lines!(ax, lowres_N_list, scaling_line_rms; color=plot_color, linestyle=:dot)
+    # Plot simulation errors
+    s = scatterlines!(ax, lowres_N_list, error_rms_list; marker, linestyle,
+                      label="$variable_name $case", plot_kwargs...)
+
+#    # Plot N^(-expected_order) scaling to see if it fits.
+#    scaling_line_rms = @. error_rms_list[end] * (lowres_N_list[end] / lowres_N_list)^expected_order
+#    lines!(ax, lowres_N_list, scaling_line_rms; color=plot_color, linestyle=:dot)
 
     if with_max_error
         # Plots for max errors.
         #######################
 
         # Plot simulation errors
-        scatter!(ax, lowres_N_list, error_max_list; marker=:rect, color=plot_color)
+        scatter!(ax, lowres_N_list, error_max_list; marker, color=color)
 
-        # Plot N^(-expected_order) scaling to see if it fits.
-        scaling_line_max = @. error_max_list[end] * (lowres_N_list[end] / lowres_N_list)^expected_order
-        lines!(ax, lowres_N_list, scaling_line_max; color=plot_color, linestyle=:dash)
+#        # Plot N^(-expected_order) scaling to see if it fits.
+#        scaling_line_max = @. error_max_list[end] * (lowres_N_list[end] / lowres_N_list)^expected_order
+#        lines!(ax, lowres_N_list, scaling_line_max; color=plot_color, linestyle=:dash)
     end
 
     return nothing
 end
 
-function make_convergence_plots(case; tind=-1, expected_order=2, with_max_error=false)
-    println(case)
+function make_convergence_plots(cases, colors, output_dir; tind=-1, expected_order=2,
+                                with_max_error=false)
     highres_N = 256
     lowres_N_list = [32, 64, 128]
-    if occursin("fullf", case)
-        output_dir = joinpath("comparison_plots", "compare-cirrus-$case")
-    else
-        output_dir = joinpath("comparison_plots", "compare-cirrus-$(case)-mk")
-    end
     mkpath(output_dir)
 
     with_theme(theme_latexfonts()) do
         fig = Figure()
-        ax = Axis(fig[1,1], yscale=log10, xscale=log2, xticks=lowres_N_list, xlabel=L"N", ylabel="Error")
+        ax = Axis(fig[1,1], yscale=log10, xscale=log2, xticks=lowres_N_list,
+                  xgridvisible=false, ygridvisible=false, xlabel=L"N", ylabel="Error")
 
-        for variable_name ∈ ["density", "parallel_particle_flux", "pressure", "f"]
-        #for variable_name ∈ ["density", "parallel_particle_flux", "parallel_temperature", "f"]
-        #for variable_name ∈ ["density", "parallel_particle_flux", "parallel_temperature"]
-        #for variable_name ∈ ["density", "parallel_temperature"]
+        for (case, color) ∈ zip(cases, colors), (variable_name, marker, linestyle) ∈ [("density", :x, :solid),
+                                                                                      ("parallel_particle_flux", :+, :dash),
+                                                                                      ("pressure", :rect, :dot),
+                                                                                      ("f", :circle, :dashdot),
+                                                                                     ]
             plot_error_scaling(case, variable_name, ax, highres_N, lowres_N_list,
-                               output_dir; tind, expected_order, with_max_error)
+                               output_dir; tind, expected_order, color, marker, linestyle,
+                               with_max_error)
         end
 
-        Legend(fig[2,1], ax; tellwidth=false, tellheight=true)
+        #Legend(fig[2,1], ax; tellwidth=false, tellheight=true)
 
         if with_max_error
             plot_name = "error_with_max_error.pdf"
@@ -146,13 +149,16 @@ function make_convergence_plots(case; tind=-1, expected_order=2, with_max_error=
 end
 
 function make_all_convergence_plots(; with_max_error=false)
-    for case ∈ ["central-ion-source-Krook",
-                "flat-ion-source-Krook",
-                "wall-plus-central-ion-source-Krook",
-               ]
-        make_convergence_plots(case; with_max_error)
-    end
-    make_convergence_plots("periodic-Krook"; tind=9, expected_order=4, with_max_error)
+    output_dir = joinpath("comparison_plots", "compare-cirrus-wall")
+    cases = ["central-ion-source-Krook", "flat-ion-source-Krook",
+             "wall-plus-central-ion-source-Krook"]
+    make_convergence_plots(cases, [Cycled(i) for i ∈ 1:length(cases)], output_dir;
+                           with_max_error)
+
+    output_dir = joinpath("comparison_plots", "compare-cirrus-periodic-Krook")
+    make_convergence_plots(["periodic-Krook"], [nothing], output_dir; tind=9, expected_order=4,
+                           with_max_error)
+
     return nothing
 end
 
