@@ -172,9 +172,9 @@ function make_all_convergence_plots(; max_error=false)
     make_convergence_plots(cases, [Cycled(i) for i ∈ 1:length(cases)], output_dir;
                            max_error)
 
-    output_dir = joinpath("comparison_plots", "compare-cirrus-periodic-Krook")
-    make_convergence_plots(["periodic-Krook"], [nothing], output_dir; tind=9, expected_order=4,
-                           max_error)
+    #output_dir = joinpath("comparison_plots", "compare-cirrus-periodic-Krook-mk")
+    #make_convergence_plots(["periodic-Krook"], [nothing], output_dir; tind=9, expected_order=4,
+    #                       max_error)
 
     return nothing
 end
