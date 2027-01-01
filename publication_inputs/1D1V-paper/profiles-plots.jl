@@ -8,7 +8,7 @@ function plot_scan_profiles(prefix, fig_row)
     ax = nothing
     for (j, (varname, varsym)) ∈ enumerate([("density", L"n"),
                                             ("parallel_flow", L"u_\parallel"),
-                                            ("temperature", L"T"),
+                                            ("parallel_temperature", L"T_\parallel"),
                                            ])
         if varname == "parallel_flow" || occursin("/central-ion-source-Krook", prefix)
             halign = 0.18
@@ -29,21 +29,23 @@ function plot_scan_profiles(prefix, fig_row)
                        )
         translate!(ax_inset.blockscene, 0, 0, 1000)
 
-        for N ∈ reverse(N_list)
+        for (i, N) ∈ enumerate(N_list)
             ri = get_run_info(prefix * "-$(N)el")
 
             var = get_variable(ri, varname; it=-1, is=1, ir=1)
             zgrid  = ri.z.grid
             l = lines!(ax, zgrid, var, label=L"N = %$N")
+            translate!(l, 0, 0, -i)
 
             zrange = 1:searchsortedfirst(zgrid, zright)
-            lines!(ax_inset, zgrid[zrange], var[zrange]; color=l.color)
+            l = lines!(ax_inset, zgrid[zrange], var[zrange]; color=l.color)
+            translate!(l, 0, 0, 5-i)
 
             close_run_info(ri)
         end
 
         xlims!(ax_inset, nothing, zright)
-        zoom_lines!(ax, ax_inset)
+        zoom_lines!(ax, ax_inset; lineattrs=(; alpha=0.0))
     end
 
     return ax
